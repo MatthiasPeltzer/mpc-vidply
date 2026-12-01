@@ -112,7 +112,8 @@ Media library records with types: `video`, `audio`, `youtube`, `vimeo`, `soundcl
 | `audio_description` | file | Described video (MP4/WebM) for source swap |
 | `audio_description_mode` | select | `auto`, `swap`, or `vtt_speech` — see Audio Description modes below |
 | `audio_description_duration` | int | Described version duration in seconds (playlist UI) |
-| `sign_language` | file | Sign language overlay |
+| `sign_language` | file | Sign language video(s); multiple references → `signLanguageMediaSources` (MP4/WebM) |
+| `sign_language_display_mode` | select | `pip` \| `main` \| `both` → `signLanguageDisplayMode` |
 | `enable_transcript` | bool | Show transcript panel |
 
 **Audio description — player option mapping**
@@ -133,6 +134,16 @@ Media library records with types: `video`, `audio`, `youtube`, `vimeo`, `soundcl
 3. Else AD button hidden (no spoken AD)
 
 The AD button is enabled when either a described video or a descriptions VTT track is present.
+
+**Sign language — player option mapping**
+
+| Media field | Player option |
+|-------------|---------------|
+| `sign_language` (all file references) | `signLanguageMediaSources` (`{ src, type }` per file) |
+| First `sign_language` file | `signLanguageSrc` (canonical / download URL) |
+| `sign_language_display_mode` | `signLanguageDisplayMode` |
+
+`TrackAssembler` prefetches every `sign_language` reference; `SingleTrackDataExtractor` merges overrides into `data-vidply-options`. Matches VidPly `signLanguageMediaSources` / main-view swap behaviour in [VidPly USAGE](https://github.com/MatthiasPeltzer/vidply/blob/main/docs/USAGE.md#sign-language-pip-main-view-formats).
 
 ### SRT → WebVTT conversion
 

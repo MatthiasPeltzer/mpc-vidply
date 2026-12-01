@@ -316,11 +316,13 @@ When using described video swap, you can attach an **Audio Description Version**
 
 **Tab: Accessibility → Sign Language**
 
-Add sign language interpretation overlay:
+1. **Add sign language video** — attach one or more progressive files (e.g. MP4 and WebM of the same interpretation). Multiple files are passed to the player as format fallbacks; the first file is the primary/download URL.
+2. **Sign language display mode** (shown when at least one sign file is set):
+   - **Picture-in-Picture (overlay)** — draggable inset on top of the main video (default)
+   - **In main video** — replaces the main programme source in the player frame when sign is on (same idea as described-video swap)
+   - **Both** — editors can use either PiP or main view from the control bar
 
-1. Click "Add sign language video"
-2. Upload video with sign language interpreter
-3. Appears as picture-in-picture overlay
+Sign video stays in sync with the main timeline; captions and chapters remain available.
 
 ---
 

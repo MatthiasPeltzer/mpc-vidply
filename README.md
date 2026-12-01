@@ -8,7 +8,7 @@ Universal, Accessible Video & Audio Player for TYPO3. Includes support for HTML5
 - **Site-Wide Privacy Settings** - Centralized backend configuration for privacy layer texts, links, and headlines
 - **Media Library** - Reusable media records across your site
 - **Auto Playlists** - 2+ items automatically create playlists
-- **Full Accessibility** - Captions, chapters, audio description, sign language, keyboard controls
+- **Full Accessibility** - Captions, chapters, audio description, sign language (PiP or main-view swap), keyboard controls
 - **HLS Streaming** - Adaptive bitrate streaming with **hls.js 1.7.4** (Chrome / Firefox / Edge / desktop Safari) and native HLS on iOS / iPadOS — both paths integrate with VidPly's captions, transcript and quality menus
 - **DASH Streaming** - MPEG-DASH via **dash.js 5.3.0** (modern UMD) with adaptive quality and subtitles (integrated into video/audio types)
 - **Import from URL** - Paste a media URL in the backend to auto-detect type, attach online media, and pre-fill title, artist, and poster
@@ -42,7 +42,7 @@ composer require mpc/mpc-vidply
 **Fastest way:** use **Import from URL** at the top of the form — paste a YouTube, Vimeo, SoundCloud, streaming (`.m3u8` / `.mpd`), or allowlisted external MP4/MP3 link. VidPly detects the type and pre-fills metadata. See the [Editors Guide](Documentation/Editors-Guide.md).
 
 Or choose media type manually:
-- **Video** - Upload MP4, WebM or add HLS/DASH streaming URLs (with progressive fallbacks)
+- **Video** - Upload MP4, WebM or add HLS/DASH streaming URLs (with progressive fallbacks); multiple **sign language** files on one record become MP4/WebM fallbacks in the player
 - **Audio** - Upload MP3, OGG or add HLS/DASH streaming URLs (with progressive fallbacks)
 - **YouTube** - Paste video URL
 - **Vimeo** - Paste video URL

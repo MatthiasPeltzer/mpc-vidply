@@ -155,7 +155,7 @@ Available for YouTube, Vimeo, and SoundCloud. Supports multilingual content via 
 | Enable Transcript | Per-track transcript flag |
 | Audio Description | Described video (MP4/WebM swap) or VTT speech via `audio_description_mode` |
 | Audio Description Mode | `auto` \| `swap` \| `vtt_speech` — delivery path for spoken AD |
-| Sign Language | Sign language overlay video |
+| Sign Language | Sign language file(s); display mode PiP / main / both |
 | Hide speed button | Hide playback-speed control for this item (per-track in playlists) |
 | Hide keyboard shortcuts help | Hide help button for this item (per-track in playlists) |
 | Allow download | Show download button (uses progressive source when available) |
