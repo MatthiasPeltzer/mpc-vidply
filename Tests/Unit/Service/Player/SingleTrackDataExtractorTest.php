@@ -241,6 +241,24 @@ final class SingleTrackDataExtractorTest extends TestCase
     }
 
     #[Test]
+    public function signLanguageMediaSourcesArePassedToPlayerOptions(): void
+    {
+        $track = [
+            'src' => 'a.mp4',
+            'type' => 'video/mp4',
+            'signLanguageSrc' => '/fileadmin/sl.mp4',
+            'signLanguageMediaSources' => [
+                ['src' => '/fileadmin/sl.mp4', 'type' => 'video/mp4'],
+                ['src' => '/fileadmin/sl.webm', 'type' => 'video/webm'],
+            ],
+        ];
+
+        $result = $this->subject->extract(self::trackResult([$track]));
+
+        self::assertSame($track['signLanguageMediaSources'], $result['optionOverrides']['signLanguageMediaSources']);
+    }
+
+    #[Test]
     public function downloadIsOfferedOnlyWhenAllowed(): void
     {
         $track = ['src' => '/fileadmin/a.mp4', 'type' => 'video/mp4'];

@@ -220,6 +220,9 @@ final class SingleTrackDataExtractor
                 'label' => 'Sign Language',
             ];
             $optionOverrides['signLanguageSrc'] = $track['signLanguageSrc'];
+            if (!empty($track['signLanguageMediaSources']) && is_array($track['signLanguageMediaSources'])) {
+                $optionOverrides['signLanguageMediaSources'] = $track['signLanguageMediaSources'];
+            }
             $optionOverrides['signLanguageButton'] = true;
             $optionOverrides['signLanguagePosition'] = 'bottom-right';
             $displayMode = $track['signLanguageDisplayMode'] ?? 'pip';

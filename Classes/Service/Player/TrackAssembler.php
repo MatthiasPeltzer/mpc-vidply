@@ -369,9 +369,20 @@ final class TrackAssembler
 
         $signLangFiles = $this->files->getReferences($mediaUid, 'sign_language');
         if ($signLangFiles !== []) {
-            $signLangUrl = $this->files->getPublicUrl($signLangFiles[0]);
-            if ($signLangUrl !== '') {
-                $track['signLanguageSrc'] = $signLangUrl;
+            $signMediaSources = [];
+            foreach ($signLangFiles as $fileReference) {
+                $signLangUrl = $this->files->getPublicUrl($fileReference);
+                if ($signLangUrl === '') {
+                    continue;
+                }
+                $signMediaSources[] = [
+                    'src' => $signLangUrl,
+                    'type' => $this->files->getMimeType($fileReference),
+                ];
+            }
+            if ($signMediaSources !== []) {
+                $track['signLanguageSrc'] = $signMediaSources[0]['src'];
+                $track['signLanguageMediaSources'] = $signMediaSources;
                 $track['signLanguageDisplayMode'] = $mediaRecord['sign_language_display_mode'] ?? 'pip';
             }
         }
