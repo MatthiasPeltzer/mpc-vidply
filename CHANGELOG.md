@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-01
+
+### Added
+
+- Sign language tracks: all FAL `sign_language` files are exposed as
+  `signLanguageMediaSources` (MP4 + WebM fallback) alongside `signLanguageSrc`.
+- Documentation: sign language display modes, multiple sign files (MP4/WebM), and developer option mapping.
+
+### Fixed
+
+- Shipped VidPly player: sign language main-view swap keeps mute state in sync so sign-track
+  audio plays when the control bar shows unmuted.
+- Shipped VidPly player: download button targets sign-language file in main-view mode; caption
+  on/off and track choice persist across visits.
+- Shipped VidPly player: sign language MP4/WebM format fallbacks in PiP and main-view mode;
+  per-locale `signLanguageMediaSourcesByLang` when multiple sign files per language.
+
 ## [1.3.0] - 2026-11-28
 
 ### Fixed
@@ -1206,6 +1223,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
+[1.3.1]: https://github.com/MatthiasPeltzer/mpc-vidply/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/MatthiasPeltzer/mpc-vidply/compare/v1.2.50...v1.3.0
 [1.2.50]: https://github.com/MatthiasPeltzer/mpc-vidply/compare/v1.2.49...v1.2.50
 [1.2.49]: https://github.com/MatthiasPeltzer/mpc-vidply/compare/v1.2.48...v1.2.49
