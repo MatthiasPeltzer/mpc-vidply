@@ -10,11 +10,19 @@
  */
 
 import * as esbuild from 'esbuild';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { javaScriptDir, versionedVidplyEntry } from './vidply-entry-version.mjs';
 
-const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const javaScriptDir = join(packageRoot, 'Resources', 'Public', 'JavaScript');
+const versionVidplyEntry = {
+    name: 'version-vidply-entry',
+    setup(build) {
+        const path = versionedVidplyEntry();
+        build.onResolve({ filter: /^\.\/vidply\/vidply\.esm\.min\.js$/ }, () => ({
+            path,
+            external: true,
+        }));
+    },
+};
 
 const entries = [
     { name: 'PlaylistInit', format: 'esm' },
@@ -35,6 +43,7 @@ for (const entry of entries) {
         // chunks it loads itself, so it stays a runtime import instead of being
         // inlined. Output sits next to the entry, so the specifier still resolves.
         external: ['./vidply/*'],
+        plugins: [versionVidplyEntry],
         target: ['es2020', 'chrome80', 'firefox78', 'safari14', 'edge88'],
         // Destructuring is native in every targeted browser. esbuild 0.25+ errors
         // out rather than passing through patterns it cannot fully lower, so tell
