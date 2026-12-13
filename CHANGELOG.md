@@ -7,8 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Shipped VidPly build aligns HLS, DASH, YouTube, Vimeo and SoundCloud playback coordination and
+  volume events with native media; HLS/DASH now emit progress and playback-rate changes.
+- Sign-language overlay sizing now survives resize and fullscreen transitions, while fullscreen
+  keeps page background content inert.
+- Playlists recognize privacy-enhanced `youtube-nocookie.com` URLs and Spanish, French and
+  Japanese accessibility notices are complete.
+
 ### Changed
 
+- Shipped VidPly build uses shared renderer/menu internals without changing the public API or
+  adding a JavaScript request to the plain HTML5 player path.
 - Updated the asset-test environment to jsdom 31.3.
 
 ## [1.3.2] - 2026-12-06
