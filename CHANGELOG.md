@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Shipped the hardened VidPly build: declarative options cannot load executable HLS/DASH
+  scripts, custom streaming scripts require SRI, rich-text and download URLs reject dangerous
+  schemes, and player DOM updates are compatible with strict Trusted Types policies.
 - Shipped VidPly build aligns HLS, DASH, YouTube, Vimeo and SoundCloud playback coordination and
   volume events with native media; HLS/DASH now emit progress and playback-rate changes.
 - Sign-language overlay sizing now survives resize and fullscreen transitions, while fullscreen
