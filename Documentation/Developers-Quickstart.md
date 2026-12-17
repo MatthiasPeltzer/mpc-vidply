@@ -346,26 +346,26 @@ tt_content.mpc_vidply {
 
 VidPly only loads JavaScript needed for current media types:
 
-| Scenario | Assets Loaded | Size (gzip, approx.) |
-|----------|---------------|----------------------|
-| Single SoundCloud, or YouTube/Vimeo with `embedChrome: provider` | PrivacyLayer.js | ~5KB |
-| Single YouTube/Vimeo (default `embedChrome: vidply`) | PrivacyLayer.js + `vidply/vidply.esm.min.js` (+ chunks) + PlaylistInit.js | ~185KB |
-| Local video/audio | `vidply/vidply.esm.min.js` (+ chunks) + PlaylistInit.js | ~145KB |
-| HLS streaming | + hls.min.js | +186KB |
-| DASH streaming | + dash.all.min.js | +228KB |
-| Playlist (2+ items) | + PlaylistInit.js | +5KB |
+| Scenario | Assets Loaded |
+|----------|---------------|
+| Single SoundCloud, or YouTube/Vimeo with `embedChrome: provider` | `PrivacyLayer.min.js` + `privacy-layer.min.css` |
+| Single YouTube/Vimeo (default `embedChrome: vidply`) | `PlaylistInit.min.js` (imports the player + chunks), `privacy-layer.min.css` |
+| Local video/audio or playlist | `PlaylistInit.min.js` (imports the player + chunks) |
+| HLS streaming | Also `hls.min.js` |
+| DASH streaming | Also `dash.all.min.js` |
 
-**Up to 97% reduction** for content on the privacy-layer-only path. See [AssetLoading.md](AssetLoading.md) for the full matrix.
+The standalone external-service path avoids the player bundle. Measure current transfer sizes in the browser Network
+panel; code-split chunks depend on the active renderer. See [AssetLoading.md](AssetLoading.md) for the full matrix.
 
 ### Files
 
 | File | Purpose |
 |------|---------|
-| `PrivacyLayer.js` | GDPR consent for external services (YouTube / Vimeo / SoundCloud) |
-| `PlaylistInit.js` | Playlist UI and navigation |
+| `PrivacyLayer.min.js` | GDPR consent for single external services without the player |
+| `PlaylistInit.min.js` | Player initialization, playlist UI and external-service privacy flow |
 | `hls.min.js` | hls.js **1.7.4** for adaptive HLS streaming (Chrome / Firefox / Edge / desktop Safari) |
 | `dash.all.min.js` | dash.js **5.3.0** (modern UMD) for MPEG-DASH streaming |
-| `vidply/*.js` | Core player **v1.2.25** (compiled TypeScript → ESM, code-split, includes SoundCloud renderer + buffering spinner + optional download button) |
+| `vidply/*.js` | Core player (compiled TypeScript → ESM, code-split; see the bundled entry's version banner) |
 
 ### Player Initialization
 
@@ -622,9 +622,8 @@ The extension ships a PHPUnit suite built on `typo3/testing-framework`:
 Install the extension's own dev dependencies into a self-contained `.Build/` tree (from the **extension root** — the directory containing this package's `composer.json`):
 
 ```bash
-composer install --working-dir=vendor/mpc/mpc-vidply
-# or, in a path-repo checkout:
-composer install --working-dir=mpcore/packages/mpc-vidply
+# From the mpcore project root on the host
+ddev composer install --working-dir=packages/mpc-vidply
 ```
 
 Functional tests need permission to create throwaway `db_*` databases. Grant it once to the DDEV `db` user:
@@ -636,11 +635,11 @@ ddev exec 'mysql -uroot -proot -e "GRANT ALL ON \`db_%\`.* TO \`db\`@\`%\`; FLUS
 ### Run
 
 ```bash
-# Unit tests (replace EXT_ROOT with your checkout path)
-ddev exec 'cd mpcore/packages/mpc-vidply && .Build/bin/phpunit -c phpunit.xml.dist'
+# From the mpcore project root on the host
+ddev exec 'cd packages/mpc-vidply && .Build/bin/phpunit -c phpunit.xml.dist'
 
 # Functional tests (point typo3Database* at the DDEV `db` service)
-ddev exec 'cd mpcore/packages/mpc-vidply && \
+ddev exec 'cd packages/mpc-vidply && \
   typo3DatabaseDriver=mysqli typo3DatabaseHost=db typo3DatabaseName=db \
   typo3DatabaseUsername=db typo3DatabasePassword=db \
   .Build/bin/phpunit -c Build/FunctionalTests.xml'
@@ -654,7 +653,7 @@ Composer shortcuts are also defined: `composer test:unit` and `composer test:fun
 Enable a coverage driver (`ddev xdebug on`, or install pcov) and add a coverage flag:
 
 ```bash
-ddev exec 'cd mpcore/packages/mpc-vidply && XDEBUG_MODE=coverage .Build/bin/phpunit -c phpunit.xml.dist --coverage-text --coverage-html .Build/coverage'
+ddev exec 'cd packages/mpc-vidply && XDEBUG_MODE=coverage .Build/bin/phpunit -c phpunit.xml.dist --coverage-text --coverage-html .Build/coverage'
 ```
 
 ---
@@ -708,5 +707,5 @@ tx_mpcvidply_privacy_settings -- Privacy layer configuration
 
 ---
 
-**Version:** 1.2.47 | **TYPO3:** 13.4+ / 14.x | **PHP:** 8.3–8.6 (`>=8.3 <8.7`) | **Bundled player:** VidPly v1.2.25
+**Requirements:** TYPO3 `^13.4 || ^14.3` | PHP `>=8.3 <8.7`. See `composer.json` for the current extension version and the bundled player's entry banner for its version.
 

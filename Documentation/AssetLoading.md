@@ -8,9 +8,9 @@ The DataProcessor analyzes media items and sets flags indicating which assets ar
 
 | Flag | Loads | When |
 |------|-------|------|
-| `needsPrivacyLayer` | PrivacyLayer.js + privacy-layer.css | YouTube, Vimeo, or SoundCloud present |
-| `needsVidPlay` | VidPly core (`vidply/vidply.esm.min.js` + code-split chunks; compiled from TypeScript, includes the buffering spinner, the optional download button and the SoundCloud renderer) | Local video or audio, every playlist, and single YouTube / Vimeo items while `mpcVidply.embedChrome` is `vidply` (default) |
-| `needsPlaylist` | PlaylistInit.js | Whenever the VidPly core is loaded (player initialization, playlists) |
+| `needsPrivacyLayer` | `privacy-layer.min.css`; `PrivacyLayer.min.js` only without `needsPlaylist` | YouTube, Vimeo, or SoundCloud present |
+| `needsVidPlay` | Player imported by `PlaylistInit.min.js` (`vidply/vidply.esm.min.js` + code-split chunks) | Local video or audio, every playlist, and single YouTube / Vimeo items while `mpcVidply.embedChrome` is `vidply` (default) |
+| `needsPlaylist` | `PlaylistInit.min.js` (imports the player) | Whenever the VidPly core is needed (player initialization, playlists) |
 | `needsHLS` | hls.js **1.7.4** (`hls.min.js`) | HLS source (.m3u8) detected in media files |
 | `needsDASH` | dash.js **5.3.0** (`dash.all.min.js`, modern UMD) | DASH source (.mpd) detected in media files |
 
@@ -19,21 +19,20 @@ rather than by a flag: `episode.min.css` and `EpisodeInit.min.js` (wires the
 card's play button to the player). They are only emitted when the content
 element's Layout field is `card` or `episodes`.
 
-**CSS always loads** — `vidply.min.css` is lightweight and always included for consistent styling. It also contains the styles for the centered buffering spinner (`.vidply-loading` / `.vidply-buffering`) and the download button.
+**CSS always loads** — `vidply.min.css` is included for consistent styling. It also contains the styles for the centered buffering spinner (`.vidply-loading` / `.vidply-buffering`) and the download button.
 
-**YouTube and Vimeo play inside the VidPly player by default** — Single YouTube / Vimeo items load the VidPly core and `PlaylistInit.js` next to the privacy layer, so they get the VidPly control bar, captions and transcript after consent. Set the site setting `mpcVidply.embedChrome` to `provider` to keep them on the lighter privacy-layer-only path with the provider's own player (see [SettingsArchitecture.md](SettingsArchitecture.md#controls-for-youtube-and-vimeo-mpcvidplyembedchrome)).
+**YouTube and Vimeo play inside the VidPly player by default** — Single YouTube / Vimeo items load the VidPly core through `PlaylistInit.min.js`, which handles the privacy overlay, so they get the VidPly control bar, captions and transcript after consent. Set the site setting `mpcVidply.embedChrome` to `provider` to keep them on the lighter privacy-layer-only path with the provider's own player (see [SettingsArchitecture.md](SettingsArchitecture.md#controls-for-youtube-and-vimeo-mpcvidplyembedchrome)).
 
-**SoundCloud uses the privacy-layer path by default** — In `mpc-vidply` single SoundCloud media items load only `PrivacyLayer.js` + `privacy-layer.css` (not the VidPly core), because the SoundCloud Widget iframe brings its own UI. The bundled standalone `SoundCloudRenderer` is shipped inside the VidPly core bundle and is therefore only fetched for pages that already need the VidPly core for other reasons (local video / audio, HLS, DASH). See [PrivacyLayer.md → Switch SoundCloud to Renderer Mode](PrivacyLayer.md#switch-soundcloud-to-renderer-mode-advanced) for opting in.
+**SoundCloud uses the privacy-layer path by default** — Single SoundCloud media items load `PrivacyLayer.min.js` + `privacy-layer.min.css` (not the VidPly core), because the SoundCloud Widget iframe brings its own UI. Playlists with SoundCloud load `PlaylistInit.min.js`, which handles their external-service privacy flow. See [PrivacyLayer.md → Switch SoundCloud to Renderer Mode](PrivacyLayer.md#switch-soundcloud-to-renderer-mode-advanced) for opting in.
 
 ## Examples
 
 ### Single YouTube / Vimeo Item (default, `embedChrome: vidply`)
 **Loaded:**
 - vidply.min.css
-- privacy-layer.css
-- PrivacyLayer.js (privacy overlay)
+- privacy-layer.min.css
 - VidPly player (`vidply/vidply.esm.min.js` + chunks; the YouTube / Vimeo renderer is loaded after consent)
-- PlaylistInit.js (player initialization behind the privacy overlay)
+- PlaylistInit.min.js (player initialization and privacy overlay)
 
 **Not Loaded:**
 - hls.js
@@ -42,12 +41,12 @@ element's Layout field is `card` or `episodes`.
 ### Single SoundCloud Item, or Single YouTube / Vimeo with `embedChrome: provider`
 **Loaded:**
 - vidply.min.css (styling, incl. spinner & download button styles)
-- privacy-layer.css (privacy layer styles)
-- PrivacyLayer.js (consent handling, mounts the service iframe after consent)
+- privacy-layer.min.css (privacy layer styles)
+- PrivacyLayer.min.js (consent handling, mounts the service iframe after consent)
 
 **Not Loaded:**
 - VidPly player core (and therefore not the bundled `SoundCloudRenderer` either — see [PrivacyLayer.md](PrivacyLayer.md#switch-soundcloud-to-renderer-mode-advanced) for the renderer-mode opt-in)
-- PlaylistInit.js
+- PlaylistInit.min.js
 - hls.js
 - dash.js
 
@@ -55,51 +54,50 @@ element's Layout field is `card` or `episodes`.
 **Loaded:**
 - vidply.min.css
 - VidPly player (`vidply/vidply.esm.min.js` + chunks)
-- PlaylistInit.js (player initialization)
+- PlaylistInit.min.js (imports and initializes the player)
 
 **Not Loaded:**
-- PrivacyLayer.js
+- PrivacyLayer.min.js
 - hls.js
 
 ### Video with HLS Source
 **Loaded:**
 - vidply.min.css
 - VidPly player
-- PlaylistInit.js
+- PlaylistInit.min.js
 - hls.js (adaptive streaming)
 
 **Not Loaded:**
-- PrivacyLayer.js
+- PrivacyLayer.min.js
 - dash.js
 
 ### Video with DASH Source
 **Loaded:**
 - vidply.min.css
 - VidPly player
-- PlaylistInit.js
+- PlaylistInit.min.js
 - dash.js (MPEG-DASH streaming)
 
 **Not Loaded:**
-- PrivacyLayer.js
+- PrivacyLayer.min.js
 - hls.js
 
 ### Playlist with 3 MP4 Videos
 **Loaded:**
 - vidply.min.css
 - VidPly player
-- PlaylistInit.js (playlist + player)
+- PlaylistInit.min.js (playlist + player)
 
 **Not Loaded:**
-- PrivacyLayer.js
+- PrivacyLayer.min.js
 - hls.js
 
 ### Mixed Playlist (YouTube + Vimeo + SoundCloud)
 **Loaded:**
 - vidply.min.css
-- privacy-layer.css
-- PrivacyLayer.js
+- privacy-layer.min.css
 - VidPly player (playlist UI; YouTube / Vimeo tracks play through its renderers)
-- PlaylistInit.js (for playlist management)
+- PlaylistInit.min.js (playlist management and external-service privacy flow)
 
 **Not Loaded:**
 - hls.js
@@ -108,30 +106,16 @@ element's Layout field is `card` or `episodes`.
 ### Mixed Playlist (Local MP4 + YouTube)
 **Loaded:**
 - vidply.min.css
-- privacy-layer.css
-- PrivacyLayer.js (for the YouTube item)
+- privacy-layer.min.css
 - VidPly core (for the MP4 item — also brings the buffering spinner, download button and SoundCloud renderer along, even though they aren't all used)
-- PlaylistInit.js
+- PlaylistInit.min.js (also handles privacy for the YouTube item)
 
 ## Performance Impact
 
-**Before optimization:**
-- All JavaScript files loaded on every page with VidPly
-- Total: ~613KB transferred (gzip, all extension JavaScript combined)
-
-**After optimization:**
-- Single SoundCloud, or single YouTube / Vimeo with `embedChrome: provider`: ~7KB (PrivacyLayer.js + privacy-layer.css)
-- Single YouTube / Vimeo (default `embedChrome: vidply`): ~187KB (privacy layer + VidPly core + PlaylistInit)
-- Single local video: ~145KB (VidPly core + PlaylistInit) — already includes the buffering spinner, optional download button and the SoundCloud renderer
-- Video with HLS source: ~330KB (VidPly + PlaylistInit + hls.js)
-- Video with DASH source: ~370KB (VidPly + PlaylistInit + dash.js)
-- Video with HLS + DASH sources: ~560KB (VidPly + PlaylistInit + hls.js + dash.js)
-
-**Savings:**
-- External services on the privacy-layer-only path: 97% reduction (~350KB → ~7KB)
-- Local video without streaming: ~65% reduction vs. the unoptimized "load everything" baseline
-
-> Scenario sizes above are **approximate gzip transfer** (minified sources). On-disk minified files are larger — e.g. `hls.min.js` ≈ 609 KB, `dash.all.min.js` ≈ 812 KB, all `vidply/*.js` chunks combined ≈ 542 KB.
+The privacy-layer-only path avoids the player bundle. Local playback loads the player without streaming libraries;
+HLS and DASH add their respective vendored libraries when required. For current transfer sizes, inspect the browser
+Network panel with compression enabled: the player imports different chunks depending on the active renderer, and
+the totals change when the player is rebuilt.
 
 ## Implementation
 
@@ -165,9 +149,12 @@ $needsPlaylist = $isPlaylist || $needsVidPlay;
 ### Assets Partial (VidPly/Assets.html)
 
 ```html
-<!-- Privacy Layer JS - only for external services -->
+<!-- Privacy Layer JS is emitted only for external services without PlaylistInit -->
 <f:if condition="{needsPrivacyLayer}">
-    <f:asset.script identifier="vidPlyPrivacy" src="..." type="module"/>
+    <f:asset.css identifier="vidplyPrivacyLayerCSS" href="EXT:mpc_vidply/Resources/Public/Css/privacy-layer.min.css"/>
+    <f:if condition="!{needsPlaylist}">
+        <f:asset.script identifier="vidPlyPrivacy" src="EXT:mpc_vidply/Resources/Public/JavaScript/PrivacyLayer.min.js" defer="true"/>
+    </f:if>
 </f:if>
 
 <!-- HLS.js 1.7.4 - only for HLS streams -->
@@ -180,15 +167,9 @@ $needsPlaylist = $isPlaylist || $needsVidPlay;
     <f:asset.script identifier="vidPlyDASH" src="EXT:mpc_vidply/Resources/Public/JavaScript/dash.all.min.js" defer="true"/>
 </f:if>
 
-<!-- VidPly Core - local media, playlists, single YouTube/Vimeo with embedChrome: vidply -->
-<f:if condition="{needsVidPlay}">
-    <f:asset.script identifier="vidPlyWrapper" src="..." />
-    <f:asset.script identifier="vidPly" src="..." type="module"/>
-</f:if>
-
-<!-- Playlist Init - for playlists or player initialization -->
+<!-- PlaylistInit imports the VidPly core and handles playlists and player initialization -->
 <f:if condition="{needsPlaylist}">
-    <f:asset.script identifier="playlistInit" src="..." type="module"/>
+    <f:asset.script identifier="playlistInit" src="EXT:mpc_vidply/Resources/Public/JavaScript/PlaylistInit.min.js" type="module"/>
 </f:if>
 ```
 
@@ -203,9 +184,9 @@ $needsPlaylist = $isPlaylist || $needsVidPlay;
 ## Browser Compatibility
 
 All major browsers support conditional asset loading through TYPO3's Asset API:
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
+- Chrome/Edge 100+
+- Firefox 100+
+- Safari 15+
 - Mobile browsers
 
 ## Testing
@@ -214,11 +195,11 @@ To verify conditional loading:
 
 1. Open browser DevTools → Network tab
 2. Create page with a single SoundCloud item
-3. Reload page, check only PrivacyLayer.js loads (no VidPly core)
+3. Reload page, check PrivacyLayer.min.js loads (no VidPly core)
 4. Create page with a single YouTube video
-5. Reload, verify PrivacyLayer.js, the VidPly core and PlaylistInit.js load — but no request to YouTube before you click play
+5. Reload, verify PlaylistInit.min.js imports the VidPly core, while PrivacyLayer.min.js is absent — and no request to YouTube before you click play
 6. Create page with local MP4
-7. Reload, verify VidPly core loads but PrivacyLayer.js doesn't
+7. Reload, verify the VidPly core loads but PrivacyLayer.min.js doesn't
 
 ## Troubleshooting
 
@@ -233,7 +214,7 @@ To verify conditional loading:
 - Clear template cache
 
 **External services broken:**
-- Ensure PrivacyLayer.js loads for YouTube/Vimeo/SoundCloud
+- For a single provider-controlled item, ensure PrivacyLayer.min.js loads; for a playlist or VidPly-controlled item, check PlaylistInit.min.js instead
 - Check browser console for JavaScript errors
 
 ## Future Enhancements

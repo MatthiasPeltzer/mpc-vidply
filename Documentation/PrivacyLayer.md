@@ -143,7 +143,7 @@ button.addEventListener('click', function() {
 ### Privacy
 - No external requests before consent
 - No cookies until user interaction
-- GDPR compliant
+- Privacy-first consent flow; review notices and provider behavior against your site's legal requirements
 - Clear privacy notices
 - Centralized backend configuration
 
@@ -160,7 +160,7 @@ button.addEventListener('click', function() {
 - Multilingual support (EN/DE + backend translations)
 - Database-driven configuration
 - Works for single items and playlists
-- Minimal overhead (~5KB JS + CSS) on the privacy-layer-only path (SoundCloud, or YouTube/Vimeo with `embedChrome: provider`)
+- The privacy-layer-only path avoids the player bundle (SoundCloud, or YouTube/Vimeo with `embedChrome: provider`)
 
 ## iframe Configuration
 
@@ -290,9 +290,9 @@ This is purely opt-in — the default `mpc-vidply` flow keeps the lightweight if
 
 ## Browser Support
 
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
+- Chrome/Edge 100+
+- Firefox 100+
+- Safari 15+
 - Mobile browsers
 
 ## Testing
@@ -311,8 +311,7 @@ ddev typo3 cache:flush
 ## Performance
 
 - **Zero external requests** until user interaction
-- **~5KB** JavaScript (PrivacyLayer.js)
-- **~2KB** CSS (privacy-layer.css, loaded conditionally)
+- **PrivacyLayer.min.js** and **privacy-layer.min.css** load conditionally for single provider-controlled items; measure transfer sizes in the browser Network panel
 - **No VidPly initialization** for single SoundCloud items and for single YouTube / Vimeo items with `embedChrome: provider`; with the default `vidply` mode the VidPly core is loaded for YouTube / Vimeo (see [AssetLoading.md](AssetLoading.md))
 - **Cached after first load**
 - **Database queries** cached by TYPO3

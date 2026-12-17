@@ -161,4 +161,4 @@ See [Partials.md](Partials.md) for file names and `data-*` hooks required by `Li
 
 ## SoundCloud renderer mode (advanced)
 
-Default TYPO3 behaviour: SoundCloud uses the **privacy-layer iframe path** (~7 KB JS). To drive SoundCloud through VidPly's unified control bar, override `PrivacyLayer.html` and set `$needsVidPlay = true` for SoundCloud in a custom processor. Step-by-step: [PrivacyLayer.md → Switch SoundCloud to Renderer Mode](PrivacyLayer.md#switch-soundcloud-to-renderer-mode-advanced).
+Default TYPO3 behaviour: a single SoundCloud item uses the **privacy-layer iframe path** without loading the VidPly player. To drive SoundCloud through VidPly's unified control bar, customize the renderer and asset decision together; see [PrivacyLayer.md → Switch SoundCloud to Renderer Mode](PrivacyLayer.md#switch-soundcloud-to-renderer-mode-advanced).

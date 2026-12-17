@@ -1,6 +1,6 @@
 # VidPly TYPO3 Extension
 
-Universal, Accessible Video & Audio Player for TYPO3. Includes support for HTML5 video/audio, YouTube, Vimeo, SoundCloud, HLS and DASH streaming, playlists, captions, transcripts, sign language, and WCAG 2.2 AA accessibility compliance.
+Universal, Accessible Video & Audio Player for TYPO3. Includes support for HTML5 video/audio, YouTube, Vimeo, SoundCloud, HLS and DASH streaming, playlists, captions, transcripts and sign language. Designed to support WCAG 2.2 AA; site content and integration still require accessibility testing.
 
 ## Features
 
@@ -84,10 +84,10 @@ Start at the **[Documentation index](Documentation/README.md)** for audience-bas
 
 ## Requirements
 
-- **TYPO3**: 13.4+ or 14.x (Core, Fluid, Extbase)
+- **TYPO3**: 13.4 or 14.3 and later 14.x releases (`^13.4 || ^14.3`; Core, Backend, Frontend, Fluid, Extbase)
 - **PHP**: 8.3–8.6 (`>=8.3 <8.7`)
 - **Composer**: Required
-- **Browsers**: Chrome 90+, Firefox 88+, Safari 14+
+- **Browsers (ESM player)**: Chrome/Edge 100+, Firefox 100+, Safari 15+
 
 `fluid_styled_content` is optional. VidPly registers its own frontend content-rendering TypoScript (`lib.mpcVidplyContentElement`) and ships a compatible Default layout for `tt_content` headers and frame classes.
 

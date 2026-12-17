@@ -23,9 +23,9 @@ Modular template structure for maintainability and customization.
 ```
 
 **Arguments:**
-- `needsPrivacyLayer` - Load PrivacyLayer.js (external services)
-- `needsVidPlay` - Load VidPly core (native player)
-- `needsPlaylist` - Load PlaylistInit.js (playlists/player init)
+- `needsPrivacyLayer` - Load privacy-layer CSS; load PrivacyLayer.min.js only without the player
+- `needsVidPlay` - Whether the VidPly core is needed (imported by PlaylistInit)
+- `needsPlaylist` - Load PlaylistInit.min.js (playlists/player init and external-service privacy flow)
 - `needsHLS` - Load hls.js (HLS streaming)
 - `needsDASH` - Load dash.js (DASH streaming)
 
@@ -33,12 +33,11 @@ Modular template structure for maintainability and customization.
 - `vidply.min.css` - Player styling
 
 **Conditionally loads based on media types:**
-- `privacy-layer.css` - Privacy layer styles (external services only)
-- `PrivacyLayer.js` - YouTube, Vimeo, SoundCloud
+- `privacy-layer.min.css` - Privacy layer styles (external services only)
+- `PrivacyLayer.min.js` - Single external-service item without PlaylistInit
 - `hls.min.js` — vendored **hls.js 1.7.4** (HLS streams only)
 - `dash.all.min.js` — vendored **dash.js 5.3.0** (modern UMD; DASH streams only)
-- `PlaylistInit.js` - Playlists or player init
-- `vidply/vidply.esm.min.js` - Native player only (plus code-split chunks)
+- `PlaylistInit.min.js` - Playlists or player init; imports `vidply/vidply.esm.min.js` and its chunks
 
 See `Documentation/AssetLoading.md` for optimization details.
 
