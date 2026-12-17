@@ -227,6 +227,14 @@
         <source>Episode order</source>
         <target>Reihenfolge der Episoden</target>
       </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_episode_sort.date_asc">
+        <source>Date (oldest first)</source>
+        <target>Datum (älteste zuerst)</target>
+      </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_episode_sort.date_desc">
+        <source>Date (newest first)</source>
+        <target>Datum (neueste zuerst)</target>
+      </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_episode_sort.description">
         <source>Preselected order of the episode list. Visitors can change it with the sort dropdown. Playback always follows the order of the media items above.</source>
         <target>Voreingestellte Reihenfolge der Episodenliste. Besucher können sie über das Sortier-Auswahlfeld ändern. Die Wiedergabe folgt immer der Reihenfolge der Medien-Elemente oben.</target>
@@ -234,14 +242,6 @@
       <trans-unit id="tt_content.tx_mpcvidply_episode_sort.sorting">
         <source>Manual (order of the media items)</source>
         <target>Manuell (Reihenfolge der Medien-Elemente)</target>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_episode_sort.date_desc">
-        <source>Date (newest first)</source>
-        <target>Datum (neueste zuerst)</target>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_episode_sort.date_asc">
-        <source>Date (oldest first)</source>
-        <target>Datum (älteste zuerst)</target>
       </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_episode_sort.title_asc">
         <source>Title (A-Z)</source>
@@ -259,37 +259,21 @@
         <source>Layout</source>
         <target>Layout</target>
       </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_layout.description">
-        <source>How the player is presented. "Episode card" adds a square cover with title, date, duration and description around the player. "Episode card with episode list" puts the player on top and lists every selected medium below it, replacing the player's own playlist panel.</source>
-        <target>Darstellung des Players. „Episoden-Karte“ ergänzt den Player um ein quadratisches Cover mit Titel, Datum, Dauer und Beschreibung. „Episoden-Karte mit Episodenliste“ stellt den Player nach oben und listet darunter alle ausgewählten Medien auf – anstelle der Wiedergabeliste des Players.</target>
+      <trans-unit id="tt_content.tx_mpcvidply_layout.card">
+        <source>Episode card</source>
+        <target>Episoden-Karte</target>
       </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_layout.default">
         <source>Player only (default)</source>
         <target>Nur Player (Standard)</target>
       </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_layout.card">
-        <source>Episode card</source>
-        <target>Episoden-Karte</target>
+      <trans-unit id="tt_content.tx_mpcvidply_layout.description">
+        <source>How the player is presented. "Episode card" adds a square cover with title, date, duration and description around the player. "Episode card with episode list" puts the player on top and lists every selected medium below it, replacing the player's own playlist panel.</source>
+        <target>Darstellung des Players. „Episoden-Karte“ ergänzt den Player um ein quadratisches Cover mit Titel, Datum, Dauer und Beschreibung. „Episoden-Karte mit Episodenliste“ stellt den Player nach oben und listet darunter alle ausgewählten Medien auf – anstelle der Wiedergabeliste des Players.</target>
       </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_layout.episodes">
         <source>Episode card with episode list</source>
         <target>Episoden-Karte mit Episodenliste</target>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_playlist_position">
-        <source>Playlist position</source>
-        <target>Position der Wiedergabeliste</target>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_playlist_position.description">
-        <source>Where the in-player playlist panel appears when two or more media items are selected. On mobile devices the list is always shown below the player.</source>
-        <target>Position des Wiedergabelisten-Panels im Player, wenn zwei oder mehr Medien ausgewählt sind. Auf Mobilgeräten wird die Liste immer unterhalb des Players angezeigt.</target>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_playlist_position.below">
-        <source>Below the player (default)</source>
-        <target>Unterhalb des Players (Standard)</target>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_playlist_position.right">
-        <source>Right of the player</source>
-        <target>Rechts neben dem Player</target>
       </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_listview_rows">
         <source>Listview Rows</source>
@@ -403,21 +387,25 @@
         <source>Auto-advance to Next Track</source>
         <target>Automatisch zum nächsten Titel wechseln</target>
       </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_playlist_position">
+        <source>Playlist position</source>
+        <target>Position der Wiedergabeliste</target>
+      </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_playlist_position.below">
+        <source>Below the player (default)</source>
+        <target>Unterhalb des Players (Standard)</target>
+      </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_playlist_position.description">
+        <source>Where the in-player playlist panel appears when two or more media items are selected. On mobile devices the list is always shown below the player.</source>
+        <target>Position des Wiedergabelisten-Panels im Player, wenn zwei oder mehr Medien ausgewählt sind. Auf Mobilgeräten wird die Liste immer unterhalb des Players angezeigt.</target>
+      </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_playlist_position.right">
+        <source>Right of the player</source>
+        <target>Rechts neben dem Player</target>
+      </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_poster">
         <source>Poster Image</source>
         <target>Vorschaubild</target>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_show_track_info">
-        <source>Show track info header (single media)</source>
-        <target>Track-Info-Kopfzeile anzeigen (Einzelmedium)</target>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_show_track_info.description">
-        <source>Displays title, artist, description, and date in the player for a single medium. Playlists always show track info when switching tracks, including duration in the track-info header.</source>
-        <target>Zeigt Titel, Künstler, Beschreibung und Datum im Player für ein einzelnes Medium. Playlists zeigen beim Trackwechsel weiterhin Track-Info inklusive Dauer in der Track-Info-Kopfzeile.</target>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_show_track_info.toggle">
-        <source>Show track info header (single media)</source>
-        <target>Track-Info-Kopfzeile anzeigen (Einzelmedium)</target>
       </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_resume_playback">
         <source>Resume from Last Position</source>
@@ -438,6 +426,18 @@
       <trans-unit id="tt_content.tx_mpcvidply_show_related.toggle">
         <source>Show "You might also like" row</source>
         <target>Zeile „Das könnte Sie auch interessieren“ anzeigen</target>
+      </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_show_track_info">
+        <source>Show track info header (single media)</source>
+        <target>Track-Info-Kopfzeile anzeigen (Einzelmedium)</target>
+      </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_show_track_info.description">
+        <source>Displays title, artist, description, and date in the player for a single medium. Playlists always show track info when switching tracks, including duration in the track-info header.</source>
+        <target>Zeigt Titel, Künstler, Beschreibung und Datum im Player für ein einzelnes Medium. Playlists zeigen beim Trackwechsel weiterhin Track-Info inklusive Dauer in der Track-Info-Kopfzeile.</target>
+      </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_show_track_info.toggle">
+        <source>Show track info header (single media)</source>
+        <target>Track-Info-Kopfzeile anzeigen (Einzelmedium)</target>
       </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_sign_language">
         <source>Sign Language Videos</source>

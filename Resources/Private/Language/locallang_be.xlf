@@ -171,17 +171,17 @@
       <trans-unit id="tt_content.tx_mpcvidply_episode_sort">
         <source>Episode order</source>
       </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_episode_sort.date_asc">
+        <source>Date (oldest first)</source>
+      </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_episode_sort.date_desc">
+        <source>Date (newest first)</source>
+      </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_episode_sort.description">
         <source>Preselected order of the episode list. Visitors can change it with the sort dropdown. Playback always follows the order of the media items above.</source>
       </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_episode_sort.sorting">
         <source>Manual (order of the media items)</source>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_episode_sort.date_desc">
-        <source>Date (newest first)</source>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_episode_sort.date_asc">
-        <source>Date (oldest first)</source>
       </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_episode_sort.title_asc">
         <source>Title (A-Z)</source>
@@ -195,29 +195,17 @@
       <trans-unit id="tt_content.tx_mpcvidply_layout">
         <source>Layout</source>
       </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_layout.description">
-        <source>How the player is presented. "Episode card" adds a square cover with title, date, duration and description around the player. "Episode card with episode list" puts the player on top and lists every selected medium below it, replacing the player's own playlist panel.</source>
+      <trans-unit id="tt_content.tx_mpcvidply_layout.card">
+        <source>Episode card</source>
       </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_layout.default">
         <source>Player only (default)</source>
       </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_layout.card">
-        <source>Episode card</source>
+      <trans-unit id="tt_content.tx_mpcvidply_layout.description">
+        <source>How the player is presented. "Episode card" adds a square cover with title, date, duration and description around the player. "Episode card with episode list" puts the player on top and lists every selected medium below it, replacing the player's own playlist panel.</source>
       </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_layout.episodes">
         <source>Episode card with episode list</source>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_playlist_position">
-        <source>Playlist position</source>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_playlist_position.description">
-        <source>Where the in-player playlist panel appears when two or more media items are selected. On mobile devices the list is always shown below the player.</source>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_playlist_position.below">
-        <source>Below the player (default)</source>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_playlist_position.right">
-        <source>Right of the player</source>
       </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_listview_rows">
         <source>Listview Rows</source>
@@ -303,11 +291,35 @@
       <trans-unit id="tt_content.tx_mpcvidply_playlist_auto_advance">
         <source>Auto-advance to Next Track</source>
       </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_playlist_position">
+        <source>Playlist position</source>
+      </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_playlist_position.below">
+        <source>Below the player (default)</source>
+      </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_playlist_position.description">
+        <source>Where the in-player playlist panel appears when two or more media items are selected. On mobile devices the list is always shown below the player.</source>
+      </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_playlist_position.right">
+        <source>Right of the player</source>
+      </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_poster">
         <source>Poster Image</source>
       </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_resume_playback">
+        <source>Resume from Last Position</source>
+      </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_resume_playback.toggle">
+        <source>Resume from last position</source>
+      </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_show_related">
         <source>Related content</source>
+      </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_show_related.description">
+        <source>When enabled, a horizontal list of more items from the same category is shown below the player (if any exist). Turn off to hide this block entirely.</source>
+      </trans-unit>
+      <trans-unit id="tt_content.tx_mpcvidply_show_related.toggle">
+        <source>Show "You might also like" row</source>
       </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_show_track_info">
         <source>Show track info header (single media)</source>
@@ -317,18 +329,6 @@
       </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_show_track_info.toggle">
         <source>Show track info header (single media)</source>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_resume_playback">
-        <source>Resume from Last Position</source>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_resume_playback.toggle">
-        <source>Resume from last position</source>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_show_related.description">
-        <source>When enabled, a horizontal list of more items from the same category is shown below the player (if any exist). Turn off to hide this block entirely.</source>
-      </trans-unit>
-      <trans-unit id="tt_content.tx_mpcvidply_show_related.toggle">
-        <source>Show "You might also like" row</source>
       </trans-unit>
       <trans-unit id="tt_content.tx_mpcvidply_sign_language">
         <source>Sign Language Videos</source>
