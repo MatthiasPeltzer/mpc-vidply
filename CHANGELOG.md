@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Documented private vulnerability reporting for the TYPO3 extension and when to
+  report issues to the standalone VidPly project.
+
 ## [1.3.4] - 2026-12-18
 
 ### Changed
@@ -1268,6 +1275,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
+[Unreleased]: https://github.com/MatthiasPeltzer/mpc-vidply/compare/v1.3.4...HEAD
 [1.3.4]: https://github.com/MatthiasPeltzer/mpc-vidply/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/MatthiasPeltzer/mpc-vidply/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/MatthiasPeltzer/mpc-vidply/compare/v1.3.1...v1.3.2
