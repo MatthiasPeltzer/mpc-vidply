@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Corrected extension documentation for supported TYPO3 versions, DDEV test paths and conditional player/privacy assets.
 
+### Fixed
+
+- **Import from URL** accepts SoundCloud links (including `on.soundcloud.com` short links) on new
+  or video media records, and YouTube/Vimeo links on audio records. The record's media type now
+  only decides which importer wins for ambiguous URLs such as `.m3u8`, instead of rejecting URLs
+  of the other media family.
+
 ## [1.3.3] - 2026-12-13
 
 ### Fixed

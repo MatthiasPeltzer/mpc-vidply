@@ -125,11 +125,13 @@ final class MediaFromUrlService
     private function transformUrlToFile(string $url, Folder $targetFolder, ?MediaType $preferredMediaType = null): ?File
     {
         try {
-            $file = $this->onlineMediaHelperRegistry->transformUrlToFile(
-                $url,
-                $targetFolder,
-                $this->resolveAllowedHelperExtensions($preferredMediaType),
-            );
+            $preferredExtensions = $this->resolveAllowedHelperExtensions($preferredMediaType);
+            $file = $this->onlineMediaHelperRegistry->transformUrlToFile($url, $targetFolder, $preferredExtensions);
+            // The record type only breaks ties; a URL of the other media family
+            // (e.g. SoundCloud on a new record that defaults to "video") still imports.
+            if ($file === null && $preferredExtensions !== []) {
+                $file = $this->onlineMediaHelperRegistry->transformUrlToFile($url, $targetFolder, []);
+            }
             return $file;
         } catch (OnlineMediaAlreadyExistsException $exception) {
             return $exception->getOnlineMedia();
@@ -137,11 +139,12 @@ final class MediaFromUrlService
     }
 
     /**
-     * Limit which online-media helpers are tried for a URL import.
+     * Online-media helpers tried first for a URL import.
      *
      * `.m3u8` is accepted by both HlsHelper and ExternalAudioHelper. When both
      * audio and video domain allow-lists include the same host, the helper order
-     * alone is ambiguous — the record's media type must pick the right importer.
+     * alone is ambiguous — the record's media type picks the importer that wins.
+     * All helpers are tried afterwards when none of these accepts the URL.
      *
      * @return list<string>
      */

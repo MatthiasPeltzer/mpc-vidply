@@ -158,46 +158,45 @@ final class MediaFromUrlServiceTest extends TestCase
     }
 
     #[Test]
-    public function importForVideoRecordExcludesExternalAudioHelper(): void
+    public function importForVideoRecordTriesVideoHelpersBeforeAllHelpers(): void
     {
-        $registry = $this->createMock(OnlineMediaHelperRegistry::class);
-        $registry->expects(self::once())
-            ->method('transformUrlToFile')
-            ->with(
-                'https://daserste-live.ard-mcdn.de/daserste/live/hls/de/master.m3u8',
-                self::isInstanceOf(Folder::class),
-                ['youtube', 'vimeo', 'hls', 'dash', 'externalvideo'],
-            )
-            ->willReturn(null);
-
-        $subject = new MediaFromUrlService(
-            new MediaUrlNormalizer(),
-            $registry,
-            $this->createMock(ExtensionConfiguration::class),
-            new MediaOEmbedMetadataService(),
+        self::assertSame(
+            [['youtube', 'vimeo', 'hls', 'dash', 'externalvideo'], []],
+            $this->collectHelperExtensionsTried('https://daserste-live.ard-mcdn.de/daserste/live/hls/de/master.m3u8', MediaType::Video),
         );
-
-        $result = $subject->import(
-            'https://daserste-live.ard-mcdn.de/daserste/live/hls/de/master.m3u8',
-            $this->createMock(Folder::class),
-            MediaType::Video,
-        );
-
-        self::assertFalse($result->success);
     }
 
     #[Test]
-    public function importForAudioRecordUsesExternalAudioHelperOnly(): void
+    public function importForAudioRecordTriesAudioHelpersBeforeAllHelpers(): void
     {
+        self::assertSame(
+            [['soundcloud', 'externalaudio'], []],
+            $this->collectHelperExtensionsTried('https://wdr.de/live.m3u8', MediaType::Audio),
+        );
+    }
+
+    #[Test]
+    public function importOfSoundCloudUrlForVideoRecordFallsBackToAllHelpers(): void
+    {
+        self::assertSame(
+            [['youtube', 'vimeo', 'hls', 'dash', 'externalvideo'], []],
+            $this->collectHelperExtensionsTried('https://on.soundcloud.com/a2lRScIoofmJ92dUmr', MediaType::Video),
+        );
+    }
+
+    /**
+     * @return list<array<int, string>>
+     */
+    private function collectHelperExtensionsTried(string $url, MediaType $preferredMediaType): array
+    {
+        $tried = [];
         $registry = $this->createMock(OnlineMediaHelperRegistry::class);
-        $registry->expects(self::once())
+        $registry->expects(self::exactly(2))
             ->method('transformUrlToFile')
-            ->with(
-                'https://wdr.de/live.m3u8',
-                self::isInstanceOf(Folder::class),
-                ['soundcloud', 'externalaudio'],
-            )
-            ->willReturn(null);
+            ->willReturnCallback(static function (string $importUrl, Folder $folder, array $extensions) use (&$tried): ?File {
+                $tried[] = $extensions;
+                return null;
+            });
 
         $subject = new MediaFromUrlService(
             new MediaUrlNormalizer(),
@@ -206,12 +205,10 @@ final class MediaFromUrlServiceTest extends TestCase
             new MediaOEmbedMetadataService(),
         );
 
-        $result = $subject->import(
-            'https://wdr.de/live.m3u8',
-            $this->createMock(Folder::class),
-            MediaType::Audio,
-        );
+        $result = $subject->import($url, $this->createMock(Folder::class), $preferredMediaType);
 
         self::assertFalse($result->success);
+
+        return $tried;
     }
 }
