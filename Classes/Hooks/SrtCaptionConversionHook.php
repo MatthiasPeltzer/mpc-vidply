@@ -6,6 +6,7 @@ namespace Mpc\MpcVidply\Hooks;
 
 use Mpc\MpcVidply\Dto\FileConversionResult;
 use Mpc\MpcVidply\Service\SrtCaptionMigrationService;
+use Mpc\MpcVidply\Utility\BackendLabel;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Http\ApplicationType;
@@ -69,12 +70,13 @@ final class SrtCaptionConversionHook
         foreach ($results as $result) {
             if ($result->status === FileConversionResult::STATUS_CONVERTED) {
                 $queue->enqueue(new FlashMessage(
-                    sprintf(
-                        'Caption file "%s" was converted to WebVTT ("%s") and is ready for playback.',
+                    BackendLabel::translate(
+                        'srtConversion.converted.message',
+                        'Caption file "%1$s" was converted to WebVTT ("%2$s") and is ready for playback.',
                         $result->originalFileName,
                         $result->newFileName
                     ),
-                    'Subtitle converted to WebVTT',
+                    BackendLabel::translate('srtConversion.converted.title', 'Subtitle converted to WebVTT'),
                     ContextualFeedbackSeverity::INFO,
                     true
                 ));
@@ -83,12 +85,13 @@ final class SrtCaptionConversionHook
 
             if ($result->status === FileConversionResult::STATUS_FAILED) {
                 $queue->enqueue(new FlashMessage(
-                    sprintf(
-                        'Could not convert subtitle file "%s": %s',
+                    BackendLabel::translate(
+                        'srtConversion.failed.message',
+                        'Could not convert subtitle file "%1$s": %2$s',
                         $result->originalFileName,
                         $result->message
                     ),
-                    'Subtitle conversion failed',
+                    BackendLabel::translate('srtConversion.failed.title', 'Subtitle conversion failed'),
                     ContextualFeedbackSeverity::ERROR,
                     true
                 ));

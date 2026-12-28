@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Import from URL** no longer changes the remaining query string when it removes tracking
   parameters, signed media URLs keep working.
+- SRT files with spaces on blank lines and files in Windows-1252 encoding are converted correctly.
 
 ## [1.3.4] - 2026-12-18
 

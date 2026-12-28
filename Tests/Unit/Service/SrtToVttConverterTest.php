@@ -170,4 +170,37 @@ final class SrtToVttConverterTest extends TestCase
         self::assertTrue(mb_check_encoding($result->vtt, 'UTF-8'));
         self::assertStringContainsString('Grüße', $result->vtt);
     }
+
+    #[Test]
+    public function separatesCuesByBlankLinesWithSpaces(): void
+    {
+        $srt = "1\n00:00:01,000 --> 00:00:02,000\nFirst\n \t\n"
+            . "2\n00:00:03,000 --> 00:00:04,000\nSecond\n  \n00:00:05,000 --> 00:00:06,000\nThird\n";
+
+        $result = $this->subject->convert($srt);
+
+        self::assertSame(
+            "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nFirst\n\n"
+            . "00:00:03.000 --> 00:00:04.000\nSecond\n\n00:00:05.000 --> 00:00:06.000\nThird\n",
+            $result->vtt
+        );
+    }
+
+    #[Test]
+    public function keepsCueTextAfterALineWithSpaces(): void
+    {
+        $result = $this->subject->convert("1\n00:00:01,000 --> 00:00:02,000\nFirst line\n \nSecond line\n");
+
+        self::assertStringContainsString('First line', $result->vtt);
+        self::assertStringContainsString('Second line', $result->vtt);
+    }
+
+    #[Test]
+    public function readsWindows1252Punctuation(): void
+    {
+        // Typographic quotes, dash and euro sign only exist in Windows-1252.
+        $result = $this->subject->convert("1\n00:00:01,000 --> 00:00:02,000\n\x84F\xFCnf\x93 \x96 5 \x80\n");
+
+        self::assertStringContainsString('„Fünf“ – 5 €', $result->vtt);
+    }
 }

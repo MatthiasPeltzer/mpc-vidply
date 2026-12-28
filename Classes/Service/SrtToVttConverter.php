@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mpc\MpcVidply\Service;
 
 use Mpc\MpcVidply\Dto\SrtConversionResult;
+use Mpc\MpcVidply\Utility\BackendLabel;
 
 /**
  * Converts SubRip (.srt) caption text to WebVTT (.vtt).
@@ -13,14 +14,20 @@ final class SrtToVttConverter
 {
     private const TIMESTAMP_PATTERN = '/^(\d{1,2}:)?(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d{1,2}:)?(\d{2}):(\d{2})[,.](\d{3})(?:\s|$)/';
 
+    /**
+     * Blank lines separate the cues. Some editors leave spaces on them, these
+     * lines only count when the next cue follows, so no cue text gets lost.
+     */
+    private const SEPARATOR_PATTERN = '/\R\R+|\R(?:\h*\R)+(?=\h*(?:\d+\h*\R\h*)?(?:\d{1,2}:)?\d{2}:\d{2}[,.]\d{3}\s*-->)/u';
+
     public function convert(string $srtContent): SrtConversionResult
     {
         $normalized = $this->normalizeEncoding($srtContent);
         if ($normalized === '') {
-            return SrtConversionResult::fail('The subtitle file is empty.');
+            return SrtConversionResult::fail(BackendLabel::translate('srtConversion.error.empty', 'The subtitle file is empty.'));
         }
 
-        $blocks = preg_split('/\R\R+/u', trim($normalized)) ?: [];
+        $blocks = preg_split(self::SEPARATOR_PATTERN, trim($normalized)) ?: [];
         $cues = [];
 
         foreach ($blocks as $block) {
@@ -31,7 +38,7 @@ final class SrtToVttConverter
         }
 
         if ($cues === []) {
-            return SrtConversionResult::fail('No valid subtitle cues were found in the SRT file.');
+            return SrtConversionResult::fail(BackendLabel::translate('srtConversion.error.noCues', 'No valid subtitle cues were found in the SRT file.'));
         }
 
         $lines = ['WEBVTT', ''];
@@ -58,7 +65,9 @@ final class SrtToVttConverter
             return $content;
         }
 
-        $converted = mb_convert_encoding($content, 'UTF-8', 'ISO-8859-1');
+        // Windows-1252 adds typographic quotes, dashes and the euro sign to
+        // ISO-8859-1, which subtitle editors on Windows commonly write.
+        $converted = mb_convert_encoding($content, 'UTF-8', 'Windows-1252');
         if (!is_string($converted) || $converted === '') {
             return $content;
         }
