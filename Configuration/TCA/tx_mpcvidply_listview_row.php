@@ -157,6 +157,7 @@ return [
         ],
         'limit_items' => [
             'exclude' => true,
+            'l10n_mode' => 'exclude',
             'label' => 'LLL:EXT:mpc_vidply/Resources/Private/Language/locallang_db.xlf:tx_mpcvidply_listview_row.limit_items',
             'description' => 'LLL:EXT:mpc_vidply/Resources/Private/Language/locallang_db.xlf:tx_mpcvidply_listview_row.limit_items.description',
             'config' => [
@@ -169,6 +170,7 @@ return [
         ],
         'enable_pagination' => [
             'exclude' => true,
+            'l10n_mode' => 'exclude',
             'label' => 'LLL:EXT:mpc_vidply/Resources/Private/Language/locallang_db.xlf:tx_mpcvidply_listview_row.enable_pagination',
             'description' => 'LLL:EXT:mpc_vidply/Resources/Private/Language/locallang_db.xlf:tx_mpcvidply_listview_row.enable_pagination.description',
             'displayCond' => 'FIELD:layout:=:grid',
@@ -186,6 +188,7 @@ return [
         ],
         'pagination_per_page' => [
             'exclude' => true,
+            'l10n_mode' => 'exclude',
             'label' => 'LLL:EXT:mpc_vidply/Resources/Private/Language/locallang_db.xlf:tx_mpcvidply_listview_row.pagination_per_page',
             'description' => 'LLL:EXT:mpc_vidply/Resources/Private/Language/locallang_db.xlf:tx_mpcvidply_listview_row.pagination_per_page.description',
             'displayCond' => [
@@ -204,6 +207,7 @@ return [
         ],
         'sort_by' => [
             'exclude' => true,
+            'l10n_mode' => 'exclude',
             'label' => 'LLL:EXT:mpc_vidply/Resources/Private/Language/locallang_db.xlf:tx_mpcvidply_listview_row.sort_by',
             'config' => [
                 'type' => 'select',

@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The minimum TYPO3 13 version is now 13.4.29.
+- Item limit, sort order and pagination of a listview row are edited in the default language only,
+  translations already used these values.
 - Messages of the URL import and the subtitle conversion, and the titles of embedded YouTube, Vimeo
   and SoundCloud players are translated (English and German).
 - Documented private vulnerability reporting for the TYPO3 extension and when to
