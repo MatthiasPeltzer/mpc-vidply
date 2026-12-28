@@ -6,6 +6,7 @@ namespace Mpc\MpcVidply\DataProcessing;
 
 use Mpc\MpcVidply\Repository\MediaRepository;
 use Mpc\MpcVidply\Service\FrontendLanguageResolver;
+use Mpc\MpcVidply\Service\MediaCacheTagger;
 use Mpc\MpcVidply\Service\Player\DownloadResolver;
 use Mpc\MpcVidply\Service\Player\EpisodeListBuilder;
 use Mpc\MpcVidply\Service\Player\LocaleFormatter;
@@ -47,6 +48,7 @@ class VidPlyProcessor implements DataProcessorInterface
     private readonly SingleTrackDataExtractor $singleTrackDataExtractor;
     private readonly RenderDecisionResolver $renderDecisionResolver;
     private readonly PlayerTemplateDataBuilder $templateDataBuilder;
+    private readonly MediaCacheTagger $cacheTagger;
 
     /**
      * Parameters are optional to support GeneralUtility::makeInstance() calls.
@@ -62,7 +64,8 @@ class VidPlyProcessor implements DataProcessorInterface
         ?LocaleFormatter $localeFormatter = null,
         ?SingleTrackDataExtractor $singleTrackDataExtractor = null,
         ?RenderDecisionResolver $renderDecisionResolver = null,
-        ?PlayerTemplateDataBuilder $templateDataBuilder = null
+        ?PlayerTemplateDataBuilder $templateDataBuilder = null,
+        ?MediaCacheTagger $cacheTagger = null
     ) {
         $this->mediaRepository = $mediaRepository ?? GeneralUtility::makeInstance(MediaRepository::class);
         $this->privacySettingsService = $privacySettingsService
@@ -79,6 +82,7 @@ class VidPlyProcessor implements DataProcessorInterface
             ?? GeneralUtility::makeInstance(RenderDecisionResolver::class);
         $this->templateDataBuilder = $templateDataBuilder
             ?? GeneralUtility::makeInstance(PlayerTemplateDataBuilder::class);
+        $this->cacheTagger = $cacheTagger ?? GeneralUtility::makeInstance(MediaCacheTagger::class);
     }
 
     /**
@@ -129,6 +133,8 @@ class VidPlyProcessor implements DataProcessorInterface
         ServerRequestInterface $request,
         ?int $languageIdOverride = null
     ): array {
+        $this->cacheTagger->tagMedia($request);
+
         $locale = $this->localeFormatter->resolveLocale($request);
         $playerOptions = $this->playerOptionsBuilder->build($data, $request);
         $languageId = $languageIdOverride ?? FrontendLanguageResolver::resolveLanguageId($request, $data);
@@ -248,6 +254,9 @@ class VidPlyProcessor implements DataProcessorInterface
     private function loadPrivacySettings(?string $serviceType, array $trackResult, int $languageId, ServerRequestInterface $request): array
     {
         $privacySettings = [];
+        if ($serviceType !== null || $trackResult['hasExternalMedia']) {
+            $this->cacheTagger->tagPrivacySettings($request);
+        }
 
         if ($serviceType !== null) {
             $privacySettings[$serviceType] = $this->privacySettingsService->getSettingsForService($serviceType, $languageId, $request);

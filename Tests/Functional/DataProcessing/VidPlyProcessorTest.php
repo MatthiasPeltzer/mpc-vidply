@@ -7,6 +7,8 @@ namespace Mpc\MpcVidply\Tests\Functional\DataProcessing;
 use Mpc\MpcVidply\DataProcessing\VidPlyProcessor;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Cache\CacheDataCollector;
+use TYPO3\CMS\Core\Cache\CacheTag;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -132,5 +134,38 @@ final class VidPlyProcessorTest extends MpcVidplyFunctionalTestCase
         self::assertTrue($result['isMixedPlaylist']);
         self::assertCount(2, $result['tracks']);
         self::assertArrayNotHasKey('showTrackInfo', $result['options']);
+    }
+
+    #[Test]
+    public function tagsThePageWithMediaAndOnlyForEmbedsWithPrivacySettings(): void
+    {
+        $this->attachMediaFile(1, 'clip.mp4', 'fake-mp4-bytes');
+        $this->attachMediaFile(2, 'clip.youtube', 'dQw4w9WgXcQ');
+
+        self::assertSame(
+            ['tx_mpcvidply_media'],
+            $this->collectCacheTags($this->mediaRecord(['uid' => 1, 'media_type' => 'video']))
+        );
+        self::assertSame(
+            ['tx_mpcvidply_media', 'tx_mpcvidply_privacy_settings'],
+            $this->collectCacheTags($this->mediaRecord(['uid' => 2, 'media_type' => 'youtube']))
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $record
+     * @return list<string>
+     */
+    private function collectCacheTags(array $record): array
+    {
+        $collector = new CacheDataCollector();
+        $this->subject->assembleForMediaRecords(
+            [$record],
+            ['uid' => 1],
+            $this->request()->withAttribute('frontend.cache.collector', $collector),
+            0
+        );
+
+        return array_map(static fn (CacheTag $tag): string => $tag->name, array_values($collector->getCacheTags()));
     }
 }

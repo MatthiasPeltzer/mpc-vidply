@@ -9,6 +9,7 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\FrontendRestrictionContainer;
+use TYPO3\CMS\Core\Site\Entity\SiteInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -24,13 +25,16 @@ final class ListviewMediaResolver
 
     private readonly ConnectionPool $connectionPool;
     private readonly MediaRepository $mediaRepository;
+    private readonly SiteRecordScope $siteRecordScope;
 
     public function __construct(
         ?ConnectionPool $connectionPool = null,
-        ?MediaRepository $mediaRepository = null
+        ?MediaRepository $mediaRepository = null,
+        ?SiteRecordScope $siteRecordScope = null
     ) {
         $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
         $this->mediaRepository = $mediaRepository ?? GeneralUtility::makeInstance(MediaRepository::class);
+        $this->siteRecordScope = $siteRecordScope ?? GeneralUtility::makeInstance(SiteRecordScope::class);
     }
 
     /**
@@ -142,10 +146,14 @@ final class ListviewMediaResolver
      * Resolve the media records selected by a single listview row, applying the row's
      * selection mode (manual relation vs category), sort order and item limit.
      *
+     * Categories can be shared between sites, the detail page of a site only shows
+     * its own media. Category rows are therefore limited to the given site, or to
+     * the site the row is stored in (e.g. for the backend preview).
+     *
      * @param array<string, mixed> $row
      * @return list<array<string, mixed>>
      */
-    public function resolveMediaRecordsForRow(array $row, int $languageId): array
+    public function resolveMediaRecordsForRow(array $row, int $languageId, ?SiteInterface $site = null): array
     {
         $rowUid = (int)($row['uid'] ?? 0);
         if ($rowUid <= 0) {
@@ -154,6 +162,8 @@ final class ListviewMediaResolver
 
         $relationRowUid = $this->resolveRelationRowUid($row);
 
+        $site ??= $this->siteRecordScope->getSite((int)($row['pid'] ?? 0));
+
         $selectionMode = (string)($row['selection_mode'] ?? 'manual');
         $limit = max(1, (int)($row['limit_items'] ?? 12));
         $sortBy = (string)($row['sort_by'] ?? 'sorting');
@@ -161,15 +171,18 @@ final class ListviewMediaResolver
         if ($selectionMode === 'category') {
             $categoryUids = $this->resolveCategoryUidsForRow($relationRowUid);
 
-            return $this->mediaRepository->findByCategories($categoryUids, $languageId, $limit, $sortBy);
+            return $this->mediaRepository->findByCategories(
+                $categoryUids,
+                $languageId,
+                $limit,
+                $sortBy,
+                $site
+            );
         }
 
         $mediaRecords = $this->mediaRepository->findByRowUid($relationRowUid, $languageId);
         if ($sortBy === 'title_asc') {
-            usort(
-                $mediaRecords,
-                static fn (array $a, array $b): int => strcasecmp((string)($a['title'] ?? ''), (string)($b['title'] ?? ''))
-            );
+            usort($mediaRecords, TitleComparator::forSite($site, $languageId)->compareRecords(...));
         } elseif ($sortBy === 'crdate_desc') {
             usort(
                 $mediaRecords,
@@ -200,7 +213,7 @@ final class ListviewMediaResolver
      * @param array<string, mixed> $contentElement A `tt_content` row of type `mpc_vidply_listview`
      * @return list<array<string, mixed>>
      */
-    public function resolveMediaForContentElement(array $contentElement, int $languageId): array
+    public function resolveMediaForContentElement(array $contentElement, int $languageId, ?SiteInterface $site = null): array
     {
         $contentUid = (int)($contentElement['uid'] ?? 0);
         $translationSourceUid = (int)($contentElement['l18n_parent'] ?? $contentElement['l10n_parent'] ?? 0);
@@ -209,7 +222,7 @@ final class ListviewMediaResolver
 
         $media = [];
         foreach ($rows as $row) {
-            foreach ($this->resolveMediaRecordsForRow($row, $languageId) as $record) {
+            foreach ($this->resolveMediaRecordsForRow($row, $languageId, $site) as $record) {
                 $media[] = $record;
             }
         }

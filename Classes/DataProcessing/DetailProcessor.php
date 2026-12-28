@@ -10,6 +10,7 @@ use Mpc\MpcVidply\Service\DetailUrlBuilder;
 use Mpc\MpcVidply\Service\DurationFormatter;
 use Mpc\MpcVidply\Service\FileReferencePrefetcher;
 use Mpc\MpcVidply\Service\FrontendLanguageResolver;
+use Mpc\MpcVidply\Service\MediaCacheTagger;
 use Mpc\MpcVidply\Service\MediaCategoryResolver;
 use Mpc\MpcVidply\Service\SiteRecordScope;
 use Psr\Http\Message\ServerRequestInterface;
@@ -36,6 +37,7 @@ final class DetailProcessor implements DataProcessorInterface
     private readonly DetailUrlBuilder $detailUrlBuilder;
     private readonly DurationFormatter $durationFormatter;
     private readonly SiteRecordScope $siteRecordScope;
+    private readonly MediaCacheTagger $cacheTagger;
 
     public function __construct(
         ?MediaRepository $mediaRepository = null,
@@ -45,7 +47,8 @@ final class DetailProcessor implements DataProcessorInterface
         ?FileReferencePrefetcher $fileReferencePrefetcher = null,
         ?DetailUrlBuilder $detailUrlBuilder = null,
         ?DurationFormatter $durationFormatter = null,
-        ?SiteRecordScope $siteRecordScope = null
+        ?SiteRecordScope $siteRecordScope = null,
+        ?MediaCacheTagger $cacheTagger = null
     ) {
         $this->mediaRepository = $mediaRepository ?? GeneralUtility::makeInstance(MediaRepository::class);
         $this->vidPlyProcessor = $vidPlyProcessor ?? GeneralUtility::makeInstance(VidPlyProcessor::class);
@@ -56,6 +59,7 @@ final class DetailProcessor implements DataProcessorInterface
         $this->detailUrlBuilder = $detailUrlBuilder ?? GeneralUtility::makeInstance(DetailUrlBuilder::class);
         $this->durationFormatter = $durationFormatter ?? GeneralUtility::makeInstance(DurationFormatter::class);
         $this->siteRecordScope = $siteRecordScope ?? GeneralUtility::makeInstance(SiteRecordScope::class);
+        $this->cacheTagger = $cacheTagger ?? GeneralUtility::makeInstance(MediaCacheTagger::class);
     }
 
     /**
@@ -72,6 +76,8 @@ final class DetailProcessor implements DataProcessorInterface
     ): array {
         $data = $processedData['data'];
         $request = $cObj->getRequest();
+        // Before the lookup: a "not found" page must refresh once the record exists.
+        $this->cacheTagger->tagMedia($request);
         $languageId = FrontendLanguageResolver::resolveLanguageId($request, $data);
 
         $media = $this->resolveMediaRecord($request, $languageId);
@@ -116,8 +122,10 @@ final class DetailProcessor implements DataProcessorInterface
         if ($showRelated) {
             // Categories are stored on the default-language record.
             $defaultMediaUid = (int)($media['l10n_parent'] ?? 0) ?: (int)($media['uid'] ?? 0);
-            $relatedRaw = $this->siteRecordScope->filterRecords(
-                $this->mediaRepository->findNextInCategory($defaultMediaUid, $languageId, 6),
+            $relatedRaw = $this->mediaRepository->findNextInCategory(
+                $defaultMediaUid,
+                $languageId,
+                6,
                 $this->resolveSite($request)
             );
             $detail['related'] = $this->buildRelatedCards($relatedRaw, $cObj, (int)($data['pid'] ?? 0), $languageId);
@@ -135,6 +143,7 @@ final class DetailProcessor implements DataProcessorInterface
      */
     private function resolveMediaRecord(ServerRequestInterface $request, int $languageId): ?array
     {
+        $site = $this->resolveSite($request);
         $queryParams = $request->getQueryParams();
         $mediaParam = $queryParams['media'] ?? null;
 
@@ -142,10 +151,10 @@ final class DetailProcessor implements DataProcessorInterface
         if (is_numeric($mediaParam)) {
             $media = $this->mediaRepository->findByUid((int)$mediaParam, $languageId);
         } elseif (is_string($mediaParam) && trim($mediaParam) !== '') {
-            $media = $this->mediaRepository->findBySlug(trim($mediaParam), $languageId);
+            $media = $this->mediaRepository->findBySlug(trim($mediaParam), $languageId, $site);
         }
 
-        return $this->siteRecordScope->scopeRecord($media, $this->resolveSite($request));
+        return $this->siteRecordScope->scopeRecord($media, $site);
     }
 
     private function resolveSite(ServerRequestInterface $request): ?SiteInterface

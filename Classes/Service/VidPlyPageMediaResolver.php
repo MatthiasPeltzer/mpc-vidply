@@ -10,6 +10,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\FrontendRestrictionContainer;
+use TYPO3\CMS\Core\Site\Entity\SiteInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\CMS\Frontend\Page\PageInformation;
@@ -112,7 +113,12 @@ final class VidPlyPageMediaResolver
             ];
         }
 
-        $mediaEntries = $this->collectGalleryMediaEntries($pageId, $languageId);
+        $site = $request->getAttribute('site');
+        $mediaEntries = $this->collectGalleryMediaEntries(
+            $pageId,
+            $languageId,
+            $site instanceof SiteInterface ? $site : null
+        );
         if ($mediaEntries === []) {
             return null;
         }
@@ -163,7 +169,7 @@ final class VidPlyPageMediaResolver
      *
      * @return list<array{media: array<string, mixed>, contentElement: array<string, mixed>, detailPageUid: int}>
      */
-    private function collectGalleryMediaEntries(int $pageId, int $languageId): array
+    private function collectGalleryMediaEntries(int $pageId, int $languageId, ?SiteInterface $site): array
     {
         $entries = [];
 
@@ -182,7 +188,7 @@ final class VidPlyPageMediaResolver
 
         foreach ($this->findAllContentElementsByType($pageId, 'mpc_vidply_listview', $languageId) as $contentElement) {
             $detailPageUid = (int)($contentElement['tx_mpcvidply_detail_page'] ?? 0);
-            foreach ($this->listviewMediaResolver->resolveMediaForContentElement($contentElement, $languageId) as $media) {
+            foreach ($this->listviewMediaResolver->resolveMediaForContentElement($contentElement, $languageId, $site) as $media) {
                 $entries[] = ['media' => $media, 'contentElement' => $contentElement, 'detailPageUid' => $detailPageUid];
             }
         }
@@ -393,9 +399,6 @@ final class VidPlyPageMediaResolver
         return $this->findFirstContentElementByType($pageId, 'mpc_vidply_detail', $languageId);
     }
 
-    /**
-     * @return list<array<string, mixed>>
-     */
     /**
      * Content elements of the current language (plus "all languages"). A
      * language without any translated element of this type falls back to the

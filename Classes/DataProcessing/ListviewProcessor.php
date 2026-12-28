@@ -9,10 +9,12 @@ use Mpc\MpcVidply\Service\DurationFormatter;
 use Mpc\MpcVidply\Service\FileReferencePrefetcher;
 use Mpc\MpcVidply\Service\FrontendLanguageResolver;
 use Mpc\MpcVidply\Service\ListviewMediaResolver;
+use Mpc\MpcVidply\Service\MediaCacheTagger;
 use Mpc\MpcVidply\Service\MediaCategoryResolver;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Resource\FileReference;
+use TYPO3\CMS\Core\Site\Entity\SiteInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\CMS\Frontend\ContentObject\DataProcessorInterface;
@@ -35,6 +37,7 @@ final class ListviewProcessor implements DataProcessorInterface
     private readonly FileReferencePrefetcher $fileReferencePrefetcher;
     private readonly DetailUrlBuilder $detailUrlBuilder;
     private readonly DurationFormatter $durationFormatter;
+    private readonly MediaCacheTagger $cacheTagger;
 
     public function __construct(
         ?ConnectionPool $connectionPool = null,
@@ -42,7 +45,8 @@ final class ListviewProcessor implements DataProcessorInterface
         ?MediaCategoryResolver $mediaCategoryResolver = null,
         ?FileReferencePrefetcher $fileReferencePrefetcher = null,
         ?DetailUrlBuilder $detailUrlBuilder = null,
-        ?DurationFormatter $durationFormatter = null
+        ?DurationFormatter $durationFormatter = null,
+        ?MediaCacheTagger $cacheTagger = null
     ) {
         $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
         $this->mediaResolver = $mediaResolver ?? GeneralUtility::makeInstance(ListviewMediaResolver::class);
@@ -51,6 +55,7 @@ final class ListviewProcessor implements DataProcessorInterface
             ?? GeneralUtility::makeInstance(FileReferencePrefetcher::class);
         $this->detailUrlBuilder = $detailUrlBuilder ?? GeneralUtility::makeInstance(DetailUrlBuilder::class);
         $this->durationFormatter = $durationFormatter ?? GeneralUtility::makeInstance(DurationFormatter::class);
+        $this->cacheTagger = $cacheTagger ?? GeneralUtility::makeInstance(MediaCacheTagger::class);
     }
 
     /**
@@ -67,6 +72,7 @@ final class ListviewProcessor implements DataProcessorInterface
     ): array {
         $data = $processedData['data'];
         $request = $cObj->getRequest();
+        $this->cacheTagger->tagMedia($request);
         $languageId = FrontendLanguageResolver::resolveLanguageId($request, $data);
 
         $contentUid = (int)($data['uid'] ?? 0);
@@ -116,6 +122,9 @@ final class ListviewProcessor implements DataProcessorInterface
      */
     private function assembleRows(array $rows, ContentObjectRenderer $cObj, int $languageId, int $detailPageUid): array
     {
+        $site = $cObj->getRequest()->getAttribute('site');
+        $site = $site instanceof SiteInterface ? $site : null;
+
         $out = [];
         foreach ($rows as $row) {
             $rowUid = (int)($row['uid'] ?? 0);
@@ -126,7 +135,7 @@ final class ListviewProcessor implements DataProcessorInterface
             $selectionMode = (string)($row['selection_mode'] ?? 'manual');
             $sortBy = (string)($row['sort_by'] ?? 'sorting');
 
-            $mediaRecords = $this->mediaResolver->resolveMediaRecordsForRow($row, $languageId);
+            $mediaRecords = $this->mediaResolver->resolveMediaRecordsForRow($row, $languageId, $site);
 
             // Translations without a poster of their own fall back to the
             // default-language poster, so both uids are prefetched.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mpc\MpcVidply\DataProcessing;
 
+use Mpc\MpcVidply\Service\MediaCacheTagger;
 use Mpc\MpcVidply\Service\MediaObjectJsonLdBuilder;
 use Mpc\MpcVidply\Service\VidPlyPageMediaResolver;
 use Psr\Http\Message\ServerRequestInterface;
@@ -26,13 +27,16 @@ final class VidPlyStructuredDataProcessor implements DataProcessorInterface
 {
     private readonly VidPlyPageMediaResolver $pageMediaResolver;
     private readonly MediaObjectJsonLdBuilder $jsonLdBuilder;
+    private readonly MediaCacheTagger $cacheTagger;
 
     public function __construct(
         ?VidPlyPageMediaResolver $pageMediaResolver = null,
-        ?MediaObjectJsonLdBuilder $jsonLdBuilder = null
+        ?MediaObjectJsonLdBuilder $jsonLdBuilder = null,
+        ?MediaCacheTagger $cacheTagger = null
     ) {
         $this->pageMediaResolver = $pageMediaResolver ?? GeneralUtility::makeInstance(VidPlyPageMediaResolver::class);
         $this->jsonLdBuilder = $jsonLdBuilder ?? GeneralUtility::makeInstance(MediaObjectJsonLdBuilder::class);
+        $this->cacheTagger = $cacheTagger ?? GeneralUtility::makeInstance(MediaCacheTagger::class);
     }
 
     /**
@@ -54,6 +58,9 @@ final class VidPlyStructuredDataProcessor implements DataProcessorInterface
         if ($structuredData === null) {
             return $processedData;
         }
+        // Only here: this processor runs on every page, and pages without media
+        // must not be flushed with each media change.
+        $this->cacheTagger->tagMedia($request);
 
         $schemaNode = $this->buildSchemaNode($structuredData, $request);
         if ($schemaNode === null) {

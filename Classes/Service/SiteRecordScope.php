@@ -21,9 +21,9 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 final class SiteRecordScope
 {
     /**
-     * @var array<int, string|null>
+     * @var array<int, Site|null>
      */
-    private array $siteIdentifierByPageId = [];
+    private array $siteByPageId = [];
 
     public function __construct(private ?SiteFinder $siteFinder = null) {}
 
@@ -33,21 +33,29 @@ final class SiteRecordScope
      */
     public function getSiteIdentifier(int $pageId): ?string
     {
+        return $this->getSite($pageId)?->getIdentifier();
+    }
+
+    /**
+     * Site a page belongs to, or null when it is outside of every site tree.
+     */
+    public function getSite(int $pageId): ?Site
+    {
         if ($pageId <= 0) {
             return null;
         }
-        if (array_key_exists($pageId, $this->siteIdentifierByPageId)) {
-            return $this->siteIdentifierByPageId[$pageId];
+        if (array_key_exists($pageId, $this->siteByPageId)) {
+            return $this->siteByPageId[$pageId];
         }
 
         try {
             $this->siteFinder ??= GeneralUtility::makeInstance(SiteFinder::class);
-            $identifier = $this->siteFinder->getSiteByPageId($pageId)->getIdentifier();
+            $site = $this->siteFinder->getSiteByPageId($pageId);
         } catch (SiteNotFoundException) {
-            $identifier = null;
+            $site = null;
         }
 
-        return $this->siteIdentifierByPageId[$pageId] = $identifier;
+        return $this->siteByPageId[$pageId] = $site;
     }
 
     /**
@@ -87,6 +95,28 @@ final class SiteRecordScope
             $records,
             fn (array $record): bool => $this->isPageInSite((int)($record['pid'] ?? 0), $site)
         ));
+    }
+
+    /**
+     * The record to use when several match, e.g. the same slug on two sites: a
+     * record of the given site wins over one stored outside of every site tree.
+     * Records of other sites are never returned.
+     *
+     * @param list<array<string, mixed>> $records
+     * @return array<string, mixed>|null
+     */
+    public function pickRecord(array $records, ?SiteInterface $site): ?array
+    {
+        $usable = $this->filterRecords($records, $site);
+        if ($site instanceof Site) {
+            foreach ($usable as $record) {
+                if ($this->getSiteIdentifier((int)($record['pid'] ?? 0)) === $site->getIdentifier()) {
+                    return $record;
+                }
+            }
+        }
+
+        return $usable[0] ?? null;
     }
 
     /**

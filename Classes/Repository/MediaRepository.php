@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Mpc\MpcVidply\Repository;
 
+use Mpc\MpcVidply\Service\SiteRecordScope;
+use Mpc\MpcVidply\Service\TitleComparator;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\FrontendRestrictionContainer;
+use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Site\Entity\SiteInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -28,11 +32,16 @@ final class MediaRepository
 
     private readonly ConnectionPool $connectionPool;
     private readonly Context $context;
+    private readonly SiteRecordScope $siteRecordScope;
 
-    public function __construct(?ConnectionPool $connectionPool = null, ?Context $context = null)
-    {
+    public function __construct(
+        ?ConnectionPool $connectionPool = null,
+        ?Context $context = null,
+        ?SiteRecordScope $siteRecordScope = null
+    ) {
         $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
         $this->context = $context ?? GeneralUtility::makeInstance(Context::class);
+        $this->siteRecordScope = $siteRecordScope ?? GeneralUtility::makeInstance(SiteRecordScope::class);
     }
 
     /**
@@ -431,9 +440,12 @@ final class MediaRepository
     /**
      * Find a single media record by its SEO slug (language-aware).
      *
+     * Slugs are only unique per site, so pass the site of the request to get
+     * its own record when several sites use the same slug.
+     *
      * @return array<string, mixed>|null
      */
-    public function findBySlug(string $slug, int $languageId = 0): ?array
+    public function findBySlug(string $slug, int $languageId = 0, ?SiteInterface $site = null): ?array
     {
         $slug = trim($slug);
         if ($slug === '') {
@@ -441,8 +453,8 @@ final class MediaRepository
         }
 
         $qb = $this->createMediaQueryBuilder();
-        $row = $qb
-            ->select(...self::MEDIA_COLUMNS)
+        $rows = $qb
+            ->select('uid', 'pid')
             ->from('tx_mpcvidply_media')
             ->where(
                 $qb->expr()->eq('slug', $qb->createNamedParameter($slug)),
@@ -452,11 +464,12 @@ final class MediaRepository
                 )
             )
             ->orderBy('sys_language_uid', 'DESC')
-            ->setMaxResults(1)
+            ->addOrderBy('uid', 'ASC')
             ->executeQuery()
-            ->fetchAssociative();
+            ->fetchAllAssociative();
 
-        if (!is_array($row)) {
+        $row = $this->siteRecordScope->pickRecord($rows, $site);
+        if ($row === null) {
             return null;
         }
 
@@ -483,6 +496,8 @@ final class MediaRepository
     /**
      * Find media records assigned to one or more sys_category records.
      *
+     * With a site, records of other sites are left out before the limit is applied.
+     *
      * @param list<int> $categoryUids
      * @return list<array<string, mixed>>
      */
@@ -490,7 +505,8 @@ final class MediaRepository
         array $categoryUids,
         int $languageId = 0,
         int $limit = 12,
-        string $sortBy = 'sorting'
+        string $sortBy = 'sorting',
+        ?SiteInterface $site = null
     ): array {
         $categoryUids = array_values(array_filter(
             array_map(static fn (int|string $v): int => (int)$v, $categoryUids),
@@ -502,7 +518,7 @@ final class MediaRepository
 
         $qb = $this->createMediaQueryBuilder();
         $qb
-            ->select('media.uid', 'media.sys_language_uid', 'media.l10n_parent', 'media.crdate', 'media.title')
+            ->select('media.uid', 'media.pid', 'media.sys_language_uid', 'media.l10n_parent', 'media.crdate', 'media.title')
             ->from('tx_mpcvidply_media', 'media')
             ->join(
                 'media',
@@ -524,13 +540,14 @@ final class MediaRepository
             // Group by every selected, non-aggregated column so the query is valid
             // under MySQL/MariaDB ONLY_FULL_GROUP_BY (a media record can match more
             // than one of the requested categories, producing duplicate join rows).
-            ->groupBy('media.uid', 'media.sys_language_uid', 'media.l10n_parent', 'media.crdate', 'media.title');
+            ->groupBy('media.uid', 'media.pid', 'media.sys_language_uid', 'media.l10n_parent', 'media.crdate', 'media.title');
 
         // Translated titles are only known after the overlay, so title sorting
         // in another language happens in PHP on the full candidate list.
         $sortByTranslatedTitle = $sortBy === 'title_asc' && $languageId > 0;
-        if (!$sortByTranslatedTitle) {
-            $qb->setMaxResults(max(1, $limit));
+        // The site of a record is only known in PHP as well.
+        if (!$sortByTranslatedTitle && !$site instanceof Site) {
+            $qb->setMaxResults($limit);
         }
 
         switch ($sortBy) {
@@ -551,7 +568,10 @@ final class MediaRepository
                     ->addOrderBy('media.crdate', 'DESC');
         }
 
-        $rows = $qb->executeQuery()->fetchAllAssociative();
+        $rows = $this->siteRecordScope->filterRecords($qb->executeQuery()->fetchAllAssociative(), $site);
+        if (!$sortByTranslatedTitle) {
+            $rows = array_slice($rows, 0, $limit);
+        }
         if ($rows === []) {
             return [];
         }
@@ -578,10 +598,7 @@ final class MediaRepository
         }
 
         if ($sortByTranslatedTitle) {
-            usort(
-                $result,
-                static fn (array $a, array $b): int => strnatcasecmp((string)($a['title'] ?? ''), (string)($b['title'] ?? ''))
-            );
+            usort($result, TitleComparator::forSite($site, $languageId, true)->compareRecords(...));
             $result = array_slice($result, 0, $limit);
         }
 
@@ -594,8 +611,12 @@ final class MediaRepository
      *
      * @return list<array<string, mixed>>
      */
-    public function findNextInCategory(int $mediaUid, int $languageId = 0, int $limit = 6): array
-    {
+    public function findNextInCategory(
+        int $mediaUid,
+        int $languageId = 0,
+        int $limit = 6,
+        ?SiteInterface $site = null
+    ): array {
         if ($mediaUid <= 0 || $limit <= 0) {
             return [];
         }
@@ -620,7 +641,7 @@ final class MediaRepository
             return [];
         }
 
-        $records = $this->findByCategories($categoryUids, $languageId, $limit + 1, 'crdate_desc');
+        $records = $this->findByCategories($categoryUids, $languageId, $limit + 1, 'crdate_desc', $site);
 
         // One extra record was fetched to make up for the current one; when it
         // is not among the results, the extra one must be dropped again.

@@ -82,15 +82,13 @@ final class DetailRequestResolver
             return $this->cache[$cacheKey];
         }
 
+        $site = $request->getAttribute('site');
+        $site = $site instanceof SiteInterface ? $site : null;
         $media = is_numeric($mediaParam)
             ? $this->mediaRepository->findByUid((int)$mediaParam, $languageId)
-            : $this->mediaRepository->findBySlug($mediaParam, $languageId);
-        $site = $request->getAttribute('site');
+            : $this->mediaRepository->findBySlug($mediaParam, $languageId, $site);
 
-        return $this->cache[$cacheKey] = $this->siteRecordScope->scopeRecord(
-            $media,
-            $site instanceof SiteInterface ? $site : null
-        );
+        return $this->cache[$cacheKey] = $this->siteRecordScope->scopeRecord($media, $site);
     }
 
     private function pageHostsDetailCe(int $pageId): bool

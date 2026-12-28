@@ -17,8 +17,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Pages with a player, listview or detail element are updated when a media record or the privacy
+  settings change, also when the records are stored in a folder. Start and end times of media records
+  are respected by the page cache.
+- Installations with several sites: detail pages, category rows and related media only use records of
+  the current site, and records of other sites no longer count towards the item limit.
 - **Import from URL** no longer changes the remaining query string when it removes tracking
   parameters, signed media URLs keep working.
+- Titles are sorted by the rules of the language, umlauts are listed next to their base letter.
 - SRT files with spaces on blank lines and files in Windows-1252 encoding are converted correctly.
 
 ## [1.3.4] - 2026-12-18
