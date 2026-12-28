@@ -17,8 +17,6 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Repository for VidPly media records with MM-relation resolution and language overlay.
- *
- * Uses constructor injection with fallback for TYPO3 13/14 compatibility.
  */
 final class MediaRepository
 {
@@ -30,19 +28,11 @@ final class MediaRepository
         'enable_transcript', 'sign_language_display_mode', 'crdate', 'tstamp',
     ];
 
-    private readonly ConnectionPool $connectionPool;
-    private readonly Context $context;
-    private readonly SiteRecordScope $siteRecordScope;
-
     public function __construct(
-        ?ConnectionPool $connectionPool = null,
-        ?Context $context = null,
-        ?SiteRecordScope $siteRecordScope = null
-    ) {
-        $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
-        $this->context = $context ?? GeneralUtility::makeInstance(Context::class);
-        $this->siteRecordScope = $siteRecordScope ?? GeneralUtility::makeInstance(SiteRecordScope::class);
-    }
+        private readonly ConnectionPool $connectionPool,
+        private readonly Context $context,
+        private readonly SiteRecordScope $siteRecordScope,
+    ) {}
 
     /**
      * Load media records for a content element, resolving MM relations and language overlays.
@@ -173,20 +163,50 @@ final class MediaRepository
     private function fetchReferencedRecords(array $uids): array
     {
         $qb = $this->createMediaQueryBuilder();
+
+        return $this->fetchMediaIndexedBy(
+            'uid',
+            $qb,
+            $qb->expr()->in('uid', $qb->createNamedParameter($uids, Connection::PARAM_INT_ARRAY))
+        );
+    }
+
+    /**
+     * @param list<int> $uids
+     * @return array<int, array<string, mixed>>
+     */
+    private function fetchDefaultRecords(array $uids): array
+    {
+        $qb = $this->createMediaQueryBuilder();
+
+        return $this->fetchMediaIndexedBy(
+            'uid',
+            $qb,
+            $qb->expr()->in('uid', $qb->createNamedParameter($uids, Connection::PARAM_INT_ARRAY)),
+            $qb->expr()->eq('sys_language_uid', $qb->createNamedParameter(0, Connection::PARAM_INT))
+        );
+    }
+
+    /**
+     * Select all media columns for the given conditions. Rows without a positive
+     * value in the index column are left out.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function fetchMediaIndexedBy(string $indexColumn, QueryBuilder $qb, string ...$conditions): array
+    {
         $rows = $qb
             ->select(...self::MEDIA_COLUMNS)
             ->from('tx_mpcvidply_media')
-            ->where(
-                $qb->expr()->in('uid', $qb->createNamedParameter($uids, Connection::PARAM_INT_ARRAY))
-            )
+            ->where(...$conditions)
             ->executeQuery()
             ->fetchAllAssociative();
 
         $map = [];
         foreach ($rows as $row) {
-            $uid = (int)($row['uid'] ?? 0);
-            if ($uid > 0) {
-                $map[$uid] = $row;
+            $index = (int)($row[$indexColumn] ?? 0);
+            if ($index > 0) {
+                $map[$index] = $row;
             }
         }
         return $map;
@@ -236,27 +256,7 @@ final class MediaRepository
             static fn (int $uid): bool => !isset($defaultByUid[$uid])
         ));
 
-        if ($missingUids !== []) {
-            $qb = $this->createMediaQueryBuilder();
-            $rows = $qb
-                ->select(...self::MEDIA_COLUMNS)
-                ->from('tx_mpcvidply_media')
-                ->where(
-                    $qb->expr()->in('uid', $qb->createNamedParameter($missingUids, Connection::PARAM_INT_ARRAY)),
-                    $qb->expr()->eq('sys_language_uid', $qb->createNamedParameter(0, Connection::PARAM_INT))
-                )
-                ->executeQuery()
-                ->fetchAllAssociative();
-
-            foreach ($rows as $row) {
-                $uid = (int)($row['uid'] ?? 0);
-                if ($uid > 0) {
-                    $defaultByUid[$uid] = $row;
-                }
-            }
-        }
-
-        return $defaultByUid;
+        return $missingUids === [] ? $defaultByUid : $defaultByUid + $this->fetchDefaultRecords($missingUids);
     }
 
     /**
@@ -266,24 +266,13 @@ final class MediaRepository
     private function fetchTranslatedRecords(array $defaultUids, int $languageId): array
     {
         $qb = $this->createMediaQueryBuilder();
-        $rows = $qb
-            ->select(...self::MEDIA_COLUMNS)
-            ->from('tx_mpcvidply_media')
-            ->where(
-                $qb->expr()->in('l10n_parent', $qb->createNamedParameter($defaultUids, Connection::PARAM_INT_ARRAY)),
-                $qb->expr()->eq('sys_language_uid', $qb->createNamedParameter($languageId, Connection::PARAM_INT))
-            )
-            ->executeQuery()
-            ->fetchAllAssociative();
 
-        $map = [];
-        foreach ($rows as $row) {
-            $parent = (int)($row['l10n_parent'] ?? 0);
-            if ($parent > 0) {
-                $map[$parent] = $row;
-            }
-        }
-        return $map;
+        return $this->fetchMediaIndexedBy(
+            'l10n_parent',
+            $qb,
+            $qb->expr()->in('l10n_parent', $qb->createNamedParameter($defaultUids, Connection::PARAM_INT_ARRAY)),
+            $qb->expr()->eq('sys_language_uid', $qb->createNamedParameter($languageId, Connection::PARAM_INT))
+        );
     }
 
     /**
@@ -397,44 +386,35 @@ final class MediaRepository
             return null;
         }
 
-        $qb = $this->createMediaQueryBuilder();
-        $row = $qb
-            ->select(...self::MEDIA_COLUMNS)
-            ->from('tx_mpcvidply_media')
-            ->where(
-                $qb->expr()->eq('uid', $qb->createNamedParameter($uid, Connection::PARAM_INT))
-            )
-            ->executeQuery()
-            ->fetchAssociative();
-
-        if (!is_array($row)) {
+        $row = $this->fetchReferencedRecords([$uid])[$uid] ?? null;
+        if ($row === null) {
             return null;
         }
 
         $recordLanguageId = (int)($row['sys_language_uid'] ?? 0);
         $defaultLanguageUid = $recordLanguageId === 0 ? $uid : (int)($row['l10n_parent'] ?? 0);
-
         if ($defaultLanguageUid <= 0) {
-            return $recordLanguageId === 0 ? $row : null;
-        }
-
-        $defaultRow = $recordLanguageId === 0 ? $row : $this->fetchSingleDefaultRow($defaultLanguageUid);
-        if ($defaultRow === null) {
             return null;
         }
 
-        if ($languageId > 0) {
-            if ($recordLanguageId === $languageId) {
-                return $row;
-            }
-            $translated = $this->fetchTranslatedRecords([$defaultLanguageUid], $languageId);
-            if (isset($translated[$defaultLanguageUid])) {
-                return $translated[$defaultLanguageUid];
-            }
-            return $defaultRow;
+        // A translation is only shown while its default-language record is visible.
+        $defaultByUid = $recordLanguageId === 0 ? [$uid => $row] : $this->fetchDefaultRecords([$defaultLanguageUid]);
+        if (!isset($defaultByUid[$defaultLanguageUid])) {
+            return null;
         }
 
-        return $defaultRow;
+        $translatedByParent = $languageId > 0 && $recordLanguageId !== $languageId
+            ? $this->fetchTranslatedRecords([$defaultLanguageUid], $languageId)
+            : [];
+
+        return $this->selectOverlayRecord(
+            $row,
+            $recordLanguageId,
+            $defaultLanguageUid,
+            $defaultByUid,
+            $translatedByParent,
+            $languageId
+        );
     }
 
     /**
@@ -650,27 +630,5 @@ final class MediaRepository
             static fn (array $row): bool => (int)($row['uid'] ?? 0) !== $mediaUid
                 && (int)($row['l10n_parent'] ?? 0) !== $mediaUid
         )), 0, $limit);
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    private function fetchSingleDefaultRow(int $defaultUid): ?array
-    {
-        if ($defaultUid <= 0) {
-            return null;
-        }
-        $qb = $this->createMediaQueryBuilder();
-        $row = $qb
-            ->select(...self::MEDIA_COLUMNS)
-            ->from('tx_mpcvidply_media')
-            ->where(
-                $qb->expr()->eq('uid', $qb->createNamedParameter($defaultUid, Connection::PARAM_INT)),
-                $qb->expr()->eq('sys_language_uid', $qb->createNamedParameter(0, Connection::PARAM_INT))
-            )
-            ->executeQuery()
-            ->fetchAssociative();
-
-        return is_array($row) ? $row : null;
     }
 }

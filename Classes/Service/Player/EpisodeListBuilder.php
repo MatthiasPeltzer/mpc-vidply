@@ -7,7 +7,6 @@ namespace Mpc\MpcVidply\Service\Player;
 use Mpc\MpcVidply\Service\DurationFormatter;
 use Mpc\MpcVidply\Service\MediaCategoryResolver;
 use Mpc\MpcVidply\Service\TitleComparator;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Server-rendered episode metadata for the "card" and "episodes" layouts.
@@ -26,26 +25,13 @@ final class EpisodeListBuilder
     /** Display orders of the episode list (tt_content.tx_mpcvidply_episode_sort). */
     private const EPISODE_SORTS = ['sorting', 'date_desc', 'date_asc', 'title_asc'];
 
-    private readonly MediaFileRegistry $files;
-    private readonly MediaCategoryResolver $mediaCategoryResolver;
-    private readonly DurationFormatter $durationFormatter;
-    private readonly DownloadResolver $downloadResolver;
-    private readonly LocaleFormatter $localeFormatter;
-
     public function __construct(
-        ?MediaFileRegistry $files = null,
-        ?MediaCategoryResolver $mediaCategoryResolver = null,
-        ?DurationFormatter $durationFormatter = null,
-        ?DownloadResolver $downloadResolver = null,
-        ?LocaleFormatter $localeFormatter = null
-    ) {
-        $this->files = $files ?? GeneralUtility::makeInstance(MediaFileRegistry::class);
-        $this->mediaCategoryResolver = $mediaCategoryResolver
-            ?? GeneralUtility::makeInstance(MediaCategoryResolver::class);
-        $this->durationFormatter = $durationFormatter ?? GeneralUtility::makeInstance(DurationFormatter::class);
-        $this->downloadResolver = $downloadResolver ?? GeneralUtility::makeInstance(DownloadResolver::class);
-        $this->localeFormatter = $localeFormatter ?? GeneralUtility::makeInstance(LocaleFormatter::class);
-    }
+        private readonly MediaFileRegistry $files,
+        private readonly MediaCategoryResolver $mediaCategoryResolver,
+        private readonly DurationFormatter $durationFormatter,
+        private readonly DownloadResolver $downloadResolver,
+        private readonly LocaleFormatter $localeFormatter,
+    ) {}
 
     /**
      * @param array<string, mixed> $data

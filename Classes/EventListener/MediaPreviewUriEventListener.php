@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mpc\MpcVidply\EventListener;
 
 use Mpc\MpcVidply\Service\MediaPreviewDetailPageResolver;
+use Mpc\MpcVidply\Utility\RecordLanguage;
 use TYPO3\CMS\Backend\Routing\Event\BeforePagePreviewUriGeneratedEvent;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Routing\UnableToLinkToPageException;
@@ -44,7 +45,7 @@ final readonly class MediaPreviewUriEventListener
             return;
         }
 
-        $defaultMediaUid = $this->resolveDefaultMediaUid($record);
+        $defaultMediaUid = RecordLanguage::defaultUid($record);
         $storagePid = (int)($record['pid'] ?? 0);
         $detailPageUid = $this->detailPageResolver->resolveDetailPageUidForMedia($defaultMediaUid, $storagePid);
         if ($detailPageUid <= 0) {
@@ -68,15 +69,5 @@ final readonly class MediaPreviewUriEventListener
         $event->setAdditionalQueryParameters($queryParameters);
         $event->setRootline(BackendUtility::BEgetRootLine($detailPageUid));
         $event->setSection('');
-    }
-
-    /**
-     * @param array<string, mixed> $record
-     */
-    private function resolveDefaultMediaUid(array $record): int
-    {
-        $parent = (int)($record['l10n_parent'] ?? 0);
-
-        return $parent > 0 ? $parent : (int)($record['uid'] ?? 0);
     }
 }

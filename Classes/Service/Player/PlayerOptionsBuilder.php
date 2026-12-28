@@ -45,7 +45,7 @@ final class PlayerOptionsBuilder
     /**
      * Site setting declared in `Configuration/Sets/mpc-vidply/settings.definitions.yaml`,
      * editable per site in the backend and readable in TypoScript as
-     * `{$mpcVidply.screenReaderAnnouncements}`.
+     * `{$mpcVidply.screenReaderAnnouncements}`. On unless a site turns it off.
      */
     private const SETTING_SCREEN_READER_ANNOUNCEMENTS = 'mpcVidply.screenReaderAnnouncements';
 
@@ -66,26 +66,13 @@ final class PlayerOptionsBuilder
 
     private const PLAY_BUTTON_POSITIONS = ['center', 'left-top', 'right-top', 'left-bottom', 'right-bottom'];
 
-    private const AUDIO_DESCRIPTION_MODES = ['auto', 'swap', 'vtt_speech'];
-
-    private const SIGN_LANGUAGE_DISPLAY_MODES = ['pip', 'main', 'both'];
-
     private const PLAYLIST_PANEL_POSITIONS = ['below', 'right'];
 
-    private readonly ExtensionConfiguration $extensionConfiguration;
-    private readonly UrlSanitizer $urlSanitizer;
-    private readonly InlineSvgProvider $inlineSvgProvider;
-
     public function __construct(
-        ?ExtensionConfiguration $extensionConfiguration = null,
-        ?UrlSanitizer $urlSanitizer = null,
-        ?InlineSvgProvider $inlineSvgProvider = null
-    ) {
-        $this->extensionConfiguration = $extensionConfiguration
-            ?? GeneralUtility::makeInstance(ExtensionConfiguration::class);
-        $this->urlSanitizer = $urlSanitizer ?? GeneralUtility::makeInstance(UrlSanitizer::class);
-        $this->inlineSvgProvider = $inlineSvgProvider ?? GeneralUtility::makeInstance(InlineSvgProvider::class);
-    }
+        private readonly ExtensionConfiguration $extensionConfiguration,
+        private readonly UrlSanitizer $urlSanitizer,
+        private readonly InlineSvgProvider $inlineSvgProvider,
+    ) {}
 
     /**
      * @param array<string, mixed> $data
@@ -112,11 +99,12 @@ final class PlayerOptionsBuilder
         $playerOptions['deferLoad'] = !$playerOptions['autoplay'];
         $playerOptions['preload'] = 'metadata';
         $playerOptions['requirePlaybackForAccessibilityToggles'] = $playerOptions['deferLoad'];
-        $playerOptions['screenReaderAnnouncements'] = $this->resolveScreenReaderAnnouncements($request);
-        $playerOptions['resumePlayback'] = $this->resolveResumePlayback($request)
+        $playerOptions['screenReaderAnnouncements'] = (bool)$this->getSiteSetting($request, self::SETTING_SCREEN_READER_ANNOUNCEMENTS, true);
+        $playerOptions['resumePlayback'] = (bool)$this->getSiteSetting($request, self::SETTING_RESUME_PLAYBACK, false)
             || (int)($data['tx_mpcvidply_resume_playback'] ?? 0) === 1;
 
-        $playerOptions['embedChrome'] = $this->resolveEmbedChrome($request);
+        $embedChrome = (string)$this->getSiteSetting($request, self::SETTING_EMBED_CHROME, 'vidply');
+        $playerOptions['embedChrome'] = in_array($embedChrome, self::EMBED_CHROME_MODES, true) ? $embedChrome : 'vidply';
         $playerOptions['embedChromeSoundcloud'] = 'provider';
 
         // `?vidplyDebug=1` is deliberately not read here: the parameter is
@@ -168,7 +156,7 @@ final class PlayerOptionsBuilder
         // instead of silently falling back to "auto".
         if ($firstRecord !== null) {
             $audioDescriptionMode = (string)($firstRecord['audio_description_mode'] ?? 'auto');
-            if (in_array($audioDescriptionMode, self::AUDIO_DESCRIPTION_MODES, true)) {
+            if (in_array($audioDescriptionMode, TrackAssembler::AUDIO_DESCRIPTION_MODES, true)) {
                 $playerOptions['audioDescriptionMode'] = $audioDescriptionMode;
             }
         }
@@ -265,7 +253,7 @@ final class PlayerOptionsBuilder
             if (!empty($track['signLanguageSrc'])) {
                 $optionOverrides['signLanguageButton'] = true;
                 $displayMode = $track['signLanguageDisplayMode'] ?? 'pip';
-                $optionOverrides['signLanguageDisplayMode'] = in_array($displayMode, self::SIGN_LANGUAGE_DISPLAY_MODES, true)
+                $optionOverrides['signLanguageDisplayMode'] = in_array($displayMode, TrackAssembler::SIGN_LANGUAGE_DISPLAY_MODES, true)
                     ? $displayMode
                     : 'pip';
                 break;
@@ -359,48 +347,13 @@ final class PlayerOptionsBuilder
     }
 
     /**
-     * Status announcements stay on unless a site turns them off; a request
-     * without a resolved site (backend preview, CLI) keeps the default.
+     * Requests without a resolved site (backend preview, CLI) get the default.
      */
-    private function resolveScreenReaderAnnouncements(?ServerRequestInterface $request): bool
+    private function getSiteSetting(?ServerRequestInterface $request, string $identifier, mixed $default): mixed
     {
         $site = $request?->getAttribute('site');
-        if (!$site instanceof Site) {
-            return true;
-        }
 
-        return (bool)$site->getSettings()->get(self::SETTING_SCREEN_READER_ANNOUNCEMENTS, true);
-    }
-
-    /**
-     * Resume playback stays off unless a site or content element turns it on.
-     * Requests without a resolved site (backend preview, CLI) keep the default.
-     */
-    private function resolveResumePlayback(?ServerRequestInterface $request): bool
-    {
-        $site = $request?->getAttribute('site');
-        if (!$site instanceof Site) {
-            return false;
-        }
-
-        return (bool)$site->getSettings()->get(self::SETTING_RESUME_PLAYBACK, false);
-    }
-
-    /**
-     * YouTube and Vimeo play inside the VidPly player unless a site switches
-     * to the provider's own controls. Requests without a resolved site
-     * (backend preview, CLI) keep the default.
-     */
-    private function resolveEmbedChrome(?ServerRequestInterface $request): string
-    {
-        $site = $request?->getAttribute('site');
-        if (!$site instanceof Site) {
-            return 'vidply';
-        }
-
-        $value = (string)$site->getSettings()->get(self::SETTING_EMBED_CHROME, 'vidply');
-
-        return in_array($value, self::EMBED_CHROME_MODES, true) ? $value : 'vidply';
+        return $site instanceof Site ? $site->getSettings()->get($identifier, $default) : $default;
     }
 
     /**

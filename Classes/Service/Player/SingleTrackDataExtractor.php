@@ -6,7 +6,6 @@ namespace Mpc\MpcVidply\Service\Player;
 
 use Mpc\MpcVidply\Enums\MediaMimeType;
 use Mpc\MpcVidply\Enums\MediaType;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * For single-item players, lifts the first track into the template-level
@@ -28,20 +27,12 @@ final class SingleTrackDataExtractor
         'signLanguage' => [],
     ];
 
-    private const EXTERNAL_TYPES = [MediaType::YouTube, MediaType::Vimeo, MediaType::SoundCloud];
-
     private const METADATA_KEYS = ['title', 'artist', 'description', 'longDescription', 'date'];
 
-    private readonly UrlSanitizer $urlSanitizer;
-    private readonly DownloadResolver $downloadResolver;
-
     public function __construct(
-        ?UrlSanitizer $urlSanitizer = null,
-        ?DownloadResolver $downloadResolver = null
-    ) {
-        $this->urlSanitizer = $urlSanitizer ?? GeneralUtility::makeInstance(UrlSanitizer::class);
-        $this->downloadResolver = $downloadResolver ?? GeneralUtility::makeInstance(DownloadResolver::class);
-    }
+        private readonly UrlSanitizer $urlSanitizer,
+        private readonly DownloadResolver $downloadResolver,
+    ) {}
 
     /**
      * @param TrackResult $trackResult
@@ -108,7 +99,7 @@ final class SingleTrackDataExtractor
         $hasMultipleSources = !empty($track['sources']) && count($track['sources']) > 1;
         $isSingleMseSource = !$hasMultipleSources && MediaMimeType::isStreaming($mimeType);
 
-        if ($type !== null && in_array($type, self::EXTERNAL_TYPES, true)) {
+        if ($type?->isExternal()) {
             return ['videoUrl' => $track['src']];
         }
         if ($isSingleMseSource) {
@@ -205,7 +196,7 @@ final class SingleTrackDataExtractor
         }
 
         $audioDescriptionMode = (string)($track['audioDescriptionMode'] ?? 'auto');
-        if (in_array($audioDescriptionMode, ['auto', 'swap', 'vtt_speech'], true)) {
+        if (in_array($audioDescriptionMode, TrackAssembler::AUDIO_DESCRIPTION_MODES, true)) {
             $optionOverrides['audioDescriptionMode'] = $audioDescriptionMode;
         }
 
@@ -226,7 +217,9 @@ final class SingleTrackDataExtractor
             $optionOverrides['signLanguageButton'] = true;
             $optionOverrides['signLanguagePosition'] = 'bottom-right';
             $displayMode = $track['signLanguageDisplayMode'] ?? 'pip';
-            $optionOverrides['signLanguageDisplayMode'] = in_array($displayMode, ['pip', 'main', 'both'], true) ? $displayMode : 'pip';
+            $optionOverrides['signLanguageDisplayMode'] = in_array($displayMode, TrackAssembler::SIGN_LANGUAGE_DISPLAY_MODES, true)
+                ? $displayMode
+                : 'pip';
         }
 
         return [

@@ -7,7 +7,6 @@ namespace Mpc\MpcVidply\Service;
 use TYPO3\CMS\Core\MetaTag\MetaTagManagerRegistry;
 use TYPO3\CMS\Core\Resource\FileReference;
 use TYPO3\CMS\Core\SingletonInterface;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Service\ImageService;
 
 /**
@@ -39,9 +38,6 @@ final class DetailMetaTagService implements SingletonInterface
      */
     private const DESCRIPTION_MAX_LENGTH = 160;
 
-    private readonly MetaTagManagerRegistry $metaTagManagerRegistry;
-    private readonly ImageService $imageService;
-
     /**
      * OpenGraph image to emit once EXT:seo has run.
      *
@@ -50,13 +46,9 @@ final class DetailMetaTagService implements SingletonInterface
     private ?array $pendingOpenGraphImage = null;
 
     public function __construct(
-        ?MetaTagManagerRegistry $metaTagManagerRegistry = null,
-        ?ImageService $imageService = null
-    ) {
-        $this->metaTagManagerRegistry = $metaTagManagerRegistry
-            ?? GeneralUtility::makeInstance(MetaTagManagerRegistry::class);
-        $this->imageService = $imageService ?? GeneralUtility::makeInstance(ImageService::class);
-    }
+        private readonly MetaTagManagerRegistry $metaTagManagerRegistry,
+        private readonly ImageService $imageService,
+    ) {}
 
     /**
      * @param array<string, mixed> $media

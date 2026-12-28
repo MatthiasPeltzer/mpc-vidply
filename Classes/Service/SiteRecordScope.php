@@ -8,7 +8,6 @@ use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteInterface;
 use TYPO3\CMS\Core\Site\SiteFinder;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Keeps records and pages of one site out of another site's frontend.
@@ -25,7 +24,9 @@ final class SiteRecordScope
      */
     private array $siteByPageId = [];
 
-    public function __construct(private ?SiteFinder $siteFinder = null) {}
+    public function __construct(
+        private readonly SiteFinder $siteFinder,
+    ) {}
 
     /**
      * Identifier of the site a page belongs to, or null when it is outside of
@@ -49,7 +50,6 @@ final class SiteRecordScope
         }
 
         try {
-            $this->siteFinder ??= GeneralUtility::makeInstance(SiteFinder::class);
             $site = $this->siteFinder->getSiteByPageId($pageId);
         } catch (SiteNotFoundException) {
             $site = null;

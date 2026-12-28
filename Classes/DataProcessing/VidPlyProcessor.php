@@ -16,8 +16,8 @@ use Mpc\MpcVidply\Service\Player\RenderDecisionResolver;
 use Mpc\MpcVidply\Service\Player\SingleTrackDataExtractor;
 use Mpc\MpcVidply\Service\Player\TrackAssembler;
 use Mpc\MpcVidply\Service\PrivacySettingsService;
+use Mpc\MpcVidply\Utility\RecordLanguage;
 use Psr\Http\Message\ServerRequestInterface;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\CMS\Frontend\ContentObject\DataProcessorInterface;
 
@@ -30,60 +30,23 @@ use TYPO3\CMS\Frontend\ContentObject\DataProcessorInterface;
  * The work itself lives in the `Service\Player` collaborators — this class only
  * decides which of them run and merges their results into the template array.
  *
- * Uses constructor injection with fallback for TYPO3 13/14 compatibility.
- * DataProcessors are instantiated via GeneralUtility::makeInstance() from TypoScript,
- * so we need optional parameters with service locator fallback.
- *
  * @phpstan-import-type TrackResult from TrackAssembler
  */
 class VidPlyProcessor implements DataProcessorInterface
 {
-    private readonly MediaRepository $mediaRepository;
-    private readonly PrivacySettingsService $privacySettingsService;
-    private readonly TrackAssembler $trackAssembler;
-    private readonly PlayerOptionsBuilder $playerOptionsBuilder;
-    private readonly EpisodeListBuilder $episodeListBuilder;
-    private readonly DownloadResolver $downloadResolver;
-    private readonly LocaleFormatter $localeFormatter;
-    private readonly SingleTrackDataExtractor $singleTrackDataExtractor;
-    private readonly RenderDecisionResolver $renderDecisionResolver;
-    private readonly PlayerTemplateDataBuilder $templateDataBuilder;
-    private readonly MediaCacheTagger $cacheTagger;
-
-    /**
-     * Parameters are optional to support GeneralUtility::makeInstance() calls.
-     * When autowired (e.g., in tests or TYPO3 14), dependencies are injected.
-     */
     public function __construct(
-        ?MediaRepository $mediaRepository = null,
-        ?PrivacySettingsService $privacySettingsService = null,
-        ?TrackAssembler $trackAssembler = null,
-        ?PlayerOptionsBuilder $playerOptionsBuilder = null,
-        ?EpisodeListBuilder $episodeListBuilder = null,
-        ?DownloadResolver $downloadResolver = null,
-        ?LocaleFormatter $localeFormatter = null,
-        ?SingleTrackDataExtractor $singleTrackDataExtractor = null,
-        ?RenderDecisionResolver $renderDecisionResolver = null,
-        ?PlayerTemplateDataBuilder $templateDataBuilder = null,
-        ?MediaCacheTagger $cacheTagger = null
-    ) {
-        $this->mediaRepository = $mediaRepository ?? GeneralUtility::makeInstance(MediaRepository::class);
-        $this->privacySettingsService = $privacySettingsService
-            ?? GeneralUtility::makeInstance(PrivacySettingsService::class);
-        $this->trackAssembler = $trackAssembler ?? GeneralUtility::makeInstance(TrackAssembler::class);
-        $this->playerOptionsBuilder = $playerOptionsBuilder
-            ?? GeneralUtility::makeInstance(PlayerOptionsBuilder::class);
-        $this->episodeListBuilder = $episodeListBuilder ?? GeneralUtility::makeInstance(EpisodeListBuilder::class);
-        $this->downloadResolver = $downloadResolver ?? GeneralUtility::makeInstance(DownloadResolver::class);
-        $this->localeFormatter = $localeFormatter ?? GeneralUtility::makeInstance(LocaleFormatter::class);
-        $this->singleTrackDataExtractor = $singleTrackDataExtractor
-            ?? GeneralUtility::makeInstance(SingleTrackDataExtractor::class);
-        $this->renderDecisionResolver = $renderDecisionResolver
-            ?? GeneralUtility::makeInstance(RenderDecisionResolver::class);
-        $this->templateDataBuilder = $templateDataBuilder
-            ?? GeneralUtility::makeInstance(PlayerTemplateDataBuilder::class);
-        $this->cacheTagger = $cacheTagger ?? GeneralUtility::makeInstance(MediaCacheTagger::class);
-    }
+        private readonly MediaRepository $mediaRepository,
+        private readonly PrivacySettingsService $privacySettingsService,
+        private readonly TrackAssembler $trackAssembler,
+        private readonly PlayerOptionsBuilder $playerOptionsBuilder,
+        private readonly EpisodeListBuilder $episodeListBuilder,
+        private readonly DownloadResolver $downloadResolver,
+        private readonly LocaleFormatter $localeFormatter,
+        private readonly SingleTrackDataExtractor $singleTrackDataExtractor,
+        private readonly RenderDecisionResolver $renderDecisionResolver,
+        private readonly PlayerTemplateDataBuilder $templateDataBuilder,
+        private readonly MediaCacheTagger $cacheTagger,
+    ) {}
 
     /**
      * @param array<string, mixed> $contentObjectConfiguration
@@ -102,13 +65,12 @@ class VidPlyProcessor implements DataProcessorInterface
 
         $languageId = FrontendLanguageResolver::resolveLanguageId($request, $data);
         $contentUid = (int)$data['uid'];
-        $l10nParent = (int)($data['l18n_parent'] ?? $data['l10n_parent'] ?? 0);
         // MM uid_local: the default-language CE (l18n parent) wins, the translated
         // CE is only read when the parent has no relations (see MediaRepository::findByContentUid)
         $mediaRecords = $this->mediaRepository->findByContentUid(
             $contentUid,
             $languageId,
-            $l10nParent > 0 ? $l10nParent : 0
+            max(0, RecordLanguage::contentElementSourceUid($data))
         );
 
         $processedData['vidply'] = $this->assembleForMediaRecords($mediaRecords, $data, $request, $languageId);

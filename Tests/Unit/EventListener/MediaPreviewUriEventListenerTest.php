@@ -15,6 +15,17 @@ use TYPO3\CMS\Core\Context\Context;
 #[CoversClass(MediaPreviewUriEventListener::class)]
 final class MediaPreviewUriEventListenerTest extends TestCase
 {
+    /**
+     * The detail page is not looked up in these cases, so the resolver needs no
+     * dependencies.
+     */
+    private function createSubject(): MediaPreviewUriEventListener
+    {
+        return new MediaPreviewUriEventListener(
+            (new \ReflectionClass(MediaPreviewDetailPageResolver::class))->newInstanceWithoutConstructor()
+        );
+    }
+
     private function createEvent(array $queryParameters = []): BeforePagePreviewUriGeneratedEvent
     {
         return new BeforePagePreviewUriGeneratedEvent(
@@ -33,7 +44,7 @@ final class MediaPreviewUriEventListenerTest extends TestCase
     {
         $event = $this->createEvent();
 
-        (new MediaPreviewUriEventListener(new MediaPreviewDetailPageResolver()))($event);
+        $this->createSubject()($event);
 
         self::assertSame(1, $event->getPageId());
         self::assertSame([], $event->getAdditionalQueryParameters());
@@ -44,7 +55,7 @@ final class MediaPreviewUriEventListenerTest extends TestCase
     {
         $event = $this->createEvent(['media' => 'clip-one']);
 
-        (new MediaPreviewUriEventListener(new MediaPreviewDetailPageResolver()))($event);
+        $this->createSubject()($event);
 
         self::assertSame(['media' => 'clip-one'], $event->getAdditionalQueryParameters());
     }

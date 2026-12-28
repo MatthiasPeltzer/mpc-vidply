@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Mpc\MpcVidply\DataProcessing;
 
 use Mpc\MpcVidply\Service\DetailRequestResolver;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\CMS\Frontend\ContentObject\DataProcessorInterface;
 
@@ -23,12 +22,9 @@ use TYPO3\CMS\Frontend\ContentObject\DataProcessorInterface;
  */
 final class DetailBreadcrumbProcessor implements DataProcessorInterface
 {
-    private readonly DetailRequestResolver $resolver;
-
-    public function __construct(?DetailRequestResolver $resolver = null)
-    {
-        $this->resolver = $resolver ?? GeneralUtility::makeInstance(DetailRequestResolver::class);
-    }
+    public function __construct(
+        private readonly DetailRequestResolver $resolver,
+    ) {}
 
     /**
      * @param array<string, mixed> $contentObjectConfiguration

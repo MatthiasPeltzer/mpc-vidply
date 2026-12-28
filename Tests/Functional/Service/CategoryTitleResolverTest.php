@@ -6,7 +6,6 @@ namespace Mpc\MpcVidply\Tests\Functional\Service;
 
 use Mpc\MpcVidply\Service\CategoryTitleResolver;
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Mpc\MpcVidply\Tests\Functional\MpcVidplyFunctionalTestCase;
 
 final class CategoryTitleResolverTest extends MpcVidplyFunctionalTestCase
@@ -18,7 +17,7 @@ final class CategoryTitleResolverTest extends MpcVidplyFunctionalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->subject = GeneralUtility::makeInstance(CategoryTitleResolver::class);
+        $this->subject = $this->get(CategoryTitleResolver::class);
     }
 
     #[Test]

@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and SoundCloud players are translated (English and German).
 - Documented private vulnerability reporting for the TYPO3 extension and when to
   report issues to the standalone VidPly project.
+- Internal cleanup without changes for editors or templates: shared code for media cards, poster
+  lookup and record languages. Services now require their constructor arguments, so own PHP code
+  has to get them by dependency injection instead of `new`.
 
 ### Fixed
 
@@ -34,11 +37,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SRT files with spaces on blank lines and files in Windows-1252 encoding are converted correctly.
 - Episode downloads keep the original file name instead of being saved as "download".
 - The detail page no longer outputs an empty paragraph for media without an artist.
+- The listview preview in the page module shows the poster of the default language for translated
+  media without a poster of their own.
 
 ### Tests
 
 - Added frontend tests with two sites and an active page cache, and JavaScript tests for mixed
   playlists and the privacy layer.
+- Added tests for the media cards of listviews and detail pages, and for the page module previews.
 
 ## [1.3.4] - 2026-12-18
 

@@ -9,7 +9,6 @@ use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Site\Entity\SiteInterface;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Resolves the VidPly media record that belongs to the current frontend request.
@@ -27,10 +26,6 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 final class DetailRequestResolver
 {
-    private readonly MediaRepository $mediaRepository;
-    private readonly ConnectionPool $connectionPool;
-    private readonly SiteRecordScope $siteRecordScope;
-
     /**
      * Per-request memoization keyed by "pageId|languageId|mediaParam".
      *
@@ -44,14 +39,10 @@ final class DetailRequestResolver
     private array $detailPageCache = [];
 
     public function __construct(
-        ?MediaRepository $mediaRepository = null,
-        ?ConnectionPool $connectionPool = null,
-        ?SiteRecordScope $siteRecordScope = null
-    ) {
-        $this->mediaRepository = $mediaRepository ?? GeneralUtility::makeInstance(MediaRepository::class);
-        $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
-        $this->siteRecordScope = $siteRecordScope ?? GeneralUtility::makeInstance(SiteRecordScope::class);
-    }
+        private readonly MediaRepository $mediaRepository,
+        private readonly ConnectionPool $connectionPool,
+        private readonly SiteRecordScope $siteRecordScope,
+    ) {}
 
     /**
      * @return array<string, mixed>|null
@@ -116,7 +107,10 @@ final class DetailRequestResolver
         return $this->detailPageCache[$pageId] = ($uid !== false && (int)$uid > 0);
     }
 
-    private function resolvePageId(ServerRequestInterface $request): int
+    /**
+     * Uid of the page that is rendered, or 0 when it is not known (yet).
+     */
+    public function resolvePageId(ServerRequestInterface $request): int
     {
         $pageInformation = $request->getAttribute('frontend.page.information');
         if ($pageInformation !== null && method_exists($pageInformation, 'getId')) {

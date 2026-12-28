@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mpc\MpcVidply\Backend\Preview;
 
 use Mpc\MpcVidply\Service\FileReferencePrefetcher;
+use Mpc\MpcVidply\Utility\RecordLanguage;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use TYPO3\CMS\Backend\Preview\StandardContentPreviewRenderer;
@@ -23,9 +24,6 @@ final class VidPlyPreviewRenderer extends StandardContentPreviewRenderer impleme
 
     private const LLL = 'LLL:EXT:mpc_vidply/Resources/Private/Language/locallang_be.xlf:';
 
-    private readonly ConnectionPool $connectionPool;
-    private readonly FileReferencePrefetcher $fileReferencePrefetcher;
-
     /** @var array<int, FileReference[]> */
     private array $posterRefsByMediaUid = [];
 
@@ -33,20 +31,16 @@ final class VidPlyPreviewRenderer extends StandardContentPreviewRenderer impleme
     private array $mediaFileRefsByMediaUid = [];
 
     public function __construct(
-        ?ConnectionPool $connectionPool = null,
-        ?FileReferencePrefetcher $fileReferencePrefetcher = null
-    ) {
-        $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
-        $this->fileReferencePrefetcher = $fileReferencePrefetcher
-            ?? GeneralUtility::makeInstance(FileReferencePrefetcher::class);
-    }
+        private readonly ConnectionPool $connectionPool,
+        private readonly FileReferencePrefetcher $fileReferencePrefetcher,
+    ) {}
 
     public function renderPageModulePreviewContent(GridColumnItem $item): string
     {
         $record = ContentElementPreviewRecord::fromGridColumnItem($item);
 
         $contentUid = (int)($record['uid'] ?? 0);
-        $l10nSource = (int)($record['l18n_parent'] ?? $record['l10n_parent'] ?? 0);
+        $l10nSource = RecordLanguage::contentElementSourceUid($record);
         $html = '';
         $lang = $this->getLanguageService();
 
@@ -218,28 +212,9 @@ final class VidPlyPreviewRenderer extends StandardContentPreviewRenderer impleme
         }
 
         try {
-            $fileReferences = $this->posterRefsByMediaUid[$mediaUid] ?? [];
+            $poster = $this->posterRefsByMediaUid[$mediaUid][0] ?? null;
 
-            if ($fileReferences !== []) {
-                $fileReference = $fileReferences[0];
-                $file = $fileReference->getOriginalFile();
-
-                if ($file->exists() && $file->isImage()) {
-                    $publicUrl = $file->getPublicUrl();
-                    if ($publicUrl) {
-                        return $publicUrl;
-                    }
-
-                    $processedFile = $file->process(
-                        \TYPO3\CMS\Core\Resource\ProcessedFile::CONTEXT_IMAGEPREVIEW,
-                        ['width' => 200, 'height' => 150]
-                    );
-
-                    if ($processedFile) {
-                        return $processedFile->getPublicUrl();
-                    }
-                }
-            }
+            return $poster !== null ? PosterThumbnail::resolveUrl($poster) : null;
         } catch (ResourceDoesNotExistException $e) {
             $this->logger?->debug('VidPly preview: poster file reference missing', [
                 'mediaUid' => $mediaUid,

@@ -24,14 +24,10 @@ final class MediaPreviewDetailPageResolver
 {
     private const MAX_CANDIDATES = 100;
 
-    private readonly ConnectionPool $connectionPool;
-    private readonly SiteRecordScope $siteRecordScope;
-
-    public function __construct(?ConnectionPool $connectionPool = null, ?SiteRecordScope $siteRecordScope = null)
-    {
-        $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
-        $this->siteRecordScope = $siteRecordScope ?? GeneralUtility::makeInstance(SiteRecordScope::class);
-    }
+    public function __construct(
+        private readonly ConnectionPool $connectionPool,
+        private readonly SiteRecordScope $siteRecordScope,
+    ) {}
 
     public function resolveDetailPageUidForMedia(int $defaultMediaUid, int $storagePid = 0): int
     {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mpc\MpcVidply\Service;
 
 use Mpc\MpcVidply\Repository\MediaRepository;
+use Mpc\MpcVidply\Utility\RecordLanguage;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
@@ -23,19 +24,11 @@ final class ListviewMediaResolver
 {
     private const ROW_TABLE = 'tx_mpcvidply_listview_row';
 
-    private readonly ConnectionPool $connectionPool;
-    private readonly MediaRepository $mediaRepository;
-    private readonly SiteRecordScope $siteRecordScope;
-
     public function __construct(
-        ?ConnectionPool $connectionPool = null,
-        ?MediaRepository $mediaRepository = null,
-        ?SiteRecordScope $siteRecordScope = null
-    ) {
-        $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
-        $this->mediaRepository = $mediaRepository ?? GeneralUtility::makeInstance(MediaRepository::class);
-        $this->siteRecordScope = $siteRecordScope ?? GeneralUtility::makeInstance(SiteRecordScope::class);
-    }
+        private readonly ConnectionPool $connectionPool,
+        private readonly MediaRepository $mediaRepository,
+        private readonly SiteRecordScope $siteRecordScope,
+    ) {}
 
     /**
      * Load the listview child rows (`tx_mpcvidply_listview_row`) for a content element.
@@ -216,9 +209,12 @@ final class ListviewMediaResolver
     public function resolveMediaForContentElement(array $contentElement, int $languageId, ?SiteInterface $site = null): array
     {
         $contentUid = (int)($contentElement['uid'] ?? 0);
-        $translationSourceUid = (int)($contentElement['l18n_parent'] ?? $contentElement['l10n_parent'] ?? 0);
 
-        $rows = $this->resolveRows($contentUid, $translationSourceUid, $languageId);
+        $rows = $this->resolveRows(
+            $contentUid,
+            RecordLanguage::contentElementSourceUid($contentElement),
+            $languageId
+        );
 
         $media = [];
         foreach ($rows as $row) {

@@ -19,7 +19,7 @@ final class ListviewRowLocalizationServiceTest extends MpcVidplyFunctionalTestCa
     protected function setUp(): void
     {
         parent::setUp();
-        $this->subject = GeneralUtility::makeInstance(ListviewRowLocalizationService::class);
+        $this->subject = $this->get(ListviewRowLocalizationService::class);
     }
 
     #[Test]

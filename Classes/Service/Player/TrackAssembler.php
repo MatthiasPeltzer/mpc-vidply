@@ -6,7 +6,6 @@ namespace Mpc\MpcVidply\Service\Player;
 
 use Mpc\MpcVidply\Enums\MediaMimeType;
 use Mpc\MpcVidply\Enums\MediaType;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Turns media records into the track array the player is handed, including the
@@ -36,28 +35,24 @@ final class TrackAssembler
         'sign_language',
     ];
 
+    /** Values of the `audio_description_mode` field the player knows. */
+    public const AUDIO_DESCRIPTION_MODES = ['auto', 'swap', 'vtt_speech'];
+
+    /** Values of the `sign_language_display_mode` field the player knows. */
+    public const SIGN_LANGUAGE_DISPLAY_MODES = ['pip', 'main', 'both'];
+
     /**
      * Allow-listed kind values for <track> elements.
      * Used to reject database values that would confuse the player or AT.
      */
     private const ALLOWED_TRACK_KINDS = ['captions', 'subtitles', 'descriptions', 'chapters', 'metadata'];
 
-    private readonly MediaFileRegistry $files;
-    private readonly UrlSanitizer $urlSanitizer;
-    private readonly DownloadResolver $downloadResolver;
-    private readonly LocaleFormatter $localeFormatter;
-
     public function __construct(
-        ?MediaFileRegistry $files = null,
-        ?UrlSanitizer $urlSanitizer = null,
-        ?DownloadResolver $downloadResolver = null,
-        ?LocaleFormatter $localeFormatter = null
-    ) {
-        $this->files = $files ?? GeneralUtility::makeInstance(MediaFileRegistry::class);
-        $this->urlSanitizer = $urlSanitizer ?? GeneralUtility::makeInstance(UrlSanitizer::class);
-        $this->downloadResolver = $downloadResolver ?? GeneralUtility::makeInstance(DownloadResolver::class);
-        $this->localeFormatter = $localeFormatter ?? GeneralUtility::makeInstance(LocaleFormatter::class);
-    }
+        private readonly MediaFileRegistry $files,
+        private readonly UrlSanitizer $urlSanitizer,
+        private readonly DownloadResolver $downloadResolver,
+        private readonly LocaleFormatter $localeFormatter,
+    ) {}
 
     /**
      * Build every playable track of an assembly, loading the file relations of
@@ -212,7 +207,7 @@ final class TrackAssembler
             $track['audioDescriptionDuration'] = (int)$mediaRecord['audio_description_duration'];
         }
         $audioDescriptionMode = (string)($mediaRecord['audio_description_mode'] ?? 'auto');
-        if (in_array($audioDescriptionMode, ['auto', 'swap', 'vtt_speech'], true)) {
+        if (in_array($audioDescriptionMode, self::AUDIO_DESCRIPTION_MODES, true)) {
             $track['audioDescriptionMode'] = $audioDescriptionMode;
         }
         if (!empty($mediaRecord['description'])) {

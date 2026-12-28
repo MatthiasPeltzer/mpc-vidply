@@ -6,6 +6,7 @@ namespace Mpc\MpcVidply\Service;
 
 use Mpc\MpcVidply\Enums\MediaMimeType;
 use Mpc\MpcVidply\Enums\MediaType;
+use Mpc\MpcVidply\Utility\RecordLanguage;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Site\Entity\Site;
 
@@ -140,10 +141,7 @@ final class MediaObjectJsonLdBuilder
         $itemListElement = [];
         $position = 1;
         foreach ($items as $item) {
-            $defaultUid = (int)($item['media']['l10n_parent'] ?? 0);
-            if ($defaultUid <= 0) {
-                $defaultUid = (int)($item['media']['uid'] ?? 0);
-            }
+            $defaultUid = RecordLanguage::defaultUid($item['media']);
             if ($defaultUid <= 0) {
                 continue;
             }

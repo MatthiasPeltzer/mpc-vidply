@@ -6,7 +6,6 @@ namespace Mpc\MpcVidply\Tests\Functional\Service;
 
 use Mpc\MpcVidply\Service\PrivacySettingsService;
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Mpc\MpcVidply\Tests\Functional\MpcVidplyFunctionalTestCase;
 
 final class PrivacySettingsServiceTest extends MpcVidplyFunctionalTestCase
@@ -18,7 +17,7 @@ final class PrivacySettingsServiceTest extends MpcVidplyFunctionalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->subject = GeneralUtility::makeInstance(PrivacySettingsService::class);
+        $this->subject = $this->get(PrivacySettingsService::class);
     }
 
     private function invokePrivate(string $method, mixed ...$args): mixed

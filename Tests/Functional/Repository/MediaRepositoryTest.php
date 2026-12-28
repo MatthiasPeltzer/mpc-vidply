@@ -6,7 +6,6 @@ namespace Mpc\MpcVidply\Tests\Functional\Repository;
 
 use Mpc\MpcVidply\Repository\MediaRepository;
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Mpc\MpcVidply\Tests\Functional\MpcVidplyFunctionalTestCase;
 
 final class MediaRepositoryTest extends MpcVidplyFunctionalTestCase
@@ -22,7 +21,7 @@ final class MediaRepositoryTest extends MpcVidplyFunctionalTestCase
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/ContentMediaMm.csv');
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/ListviewRowMediaMm.csv');
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/Categories.csv');
-        $this->subject = GeneralUtility::makeInstance(MediaRepository::class);
+        $this->subject = $this->get(MediaRepository::class);
     }
 
     /**
@@ -94,6 +93,13 @@ final class MediaRepositoryTest extends MpcVidplyFunctionalTestCase
 
         self::assertIsArray($record);
         self::assertSame('Clip Eins', $record['title']);
+    }
+
+    #[Test]
+    public function findByUidReturnsNullForTranslationOfHiddenRecord(): void
+    {
+        self::assertNull($this->subject->findByUid(18, 1));
+        self::assertNull($this->subject->findByUid(8, 1));
     }
 
     #[Test]

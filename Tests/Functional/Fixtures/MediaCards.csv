@@ -1,0 +1,41 @@
+"pages"
+,"uid","pid","sorting","sys_language_uid","l10n_parent","doktype","title","slug","is_siteroot"
+,1,0,1,0,0,1,"Cards","/",1
+,2,1,1,0,0,1,"List","/list",0
+,3,1,2,0,0,1,"Detail","/detail",0
+,4,1,3,0,0,254,"Media","/media",0
+,21,0,1,1,1,1,"Karten","/",1
+,22,1,1,1,2,1,"Liste","/liste",0
+,23,1,2,1,3,1,"Detailseite","/detailseite",0
+"tt_content"
+,"uid","pid","sorting","sys_language_uid","l18n_parent","CType","header","tx_mpcvidply_detail_page","tx_mpcvidply_listview_rows","tx_mpcvidply_show_related"
+,201,2,1,0,0,"mpc_vidply_listview","Shelf",3,2,1
+,202,2,1,1,201,"mpc_vidply_listview","Regal",3,2,1
+,301,3,1,0,0,"mpc_vidply_detail","Detail",0,0,1
+,302,3,1,1,301,"mpc_vidply_detail","Detail",0,0,1
+"tx_mpcvidply_listview_row"
+,"uid","pid","sys_language_uid","l10n_parent","parentid","parenttable","parentfield","sorting","headline","headline_link","layout","card_style","selection_mode","sort_by","limit_items","enable_pagination","pagination_per_page"
+,20,2,0,0,201,"tt_content","tx_mpcvidply_listview_rows",1,"Newest","3","grid","landscape","category","crdate_desc",12,1,2
+,21,2,0,0,201,"tt_content","tx_mpcvidply_listview_rows",2,"Selected","","unknown","unknown","manual","sorting",12,1,1
+,30,2,1,20,202,"tt_content","tx_mpcvidply_listview_rows",1,"Neueste","","grid","landscape","category","crdate_desc",12,1,2
+"tx_mpcvidply_media"
+,"uid","pid","sys_language_uid","l10n_parent","media_type","slug","title","artist","description","long_description","duration","crdate"
+,103,4,0,0,"video","first-clip","First clip","First artist","First description","<p>First text</p>",65,30
+,104,4,0,0,"youtube","second-clip","Second clip","Second artist","Second description","",3725,20
+,105,4,0,0,"audio","third-clip","Third clip","","","",0,10
+,113,4,1,103,"video","erster-clip","Erster Clip","Erster Interpret","Erste Beschreibung","<p>Erster Text</p>",66,30
+,114,4,1,104,"youtube","zweiter-clip","Zweiter Clip","Zweiter Interpret","","",3726,20
+"tx_mpcvidply_listview_row_media_mm"
+,"uid_local","uid_foreign","sorting","sorting_foreign"
+,21,105,1,1
+,21,103,2,1
+"sys_category"
+,"uid","pid","sys_language_uid","l10n_parent","title"
+,50,0,0,0,"Music"
+,51,0,1,50,"Musik"
+"sys_category_record_mm"
+,"uid_local","uid_foreign","tablenames","fieldname","sorting","sorting_foreign"
+,50,103,"tx_mpcvidply_media","categories",1,1
+,50,104,"tx_mpcvidply_media","categories",2,1
+,50,105,"tx_mpcvidply_media","categories",3,1
+,50,20,"tx_mpcvidply_listview_row","categories",4,1

@@ -6,16 +6,14 @@ namespace Mpc\MpcVidply\Backend\Preview;
 
 use Mpc\MpcVidply\Service\FileReferencePrefetcher;
 use Mpc\MpcVidply\Service\ListviewMediaResolver;
+use Mpc\MpcVidply\Utility\RecordLanguage;
 use TYPO3\CMS\Backend\Preview\StandardContentPreviewRenderer;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Backend\View\BackendLayout\Grid\GridColumnItem;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Localization\LanguageService;
-use TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException;
 use TYPO3\CMS\Core\Resource\FileReference;
-use TYPO3\CMS\Core\Resource\ProcessedFile;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 final class ListviewPreviewRenderer extends StandardContentPreviewRenderer
 {
@@ -23,130 +21,136 @@ final class ListviewPreviewRenderer extends StandardContentPreviewRenderer
 
     private const PREVIEW_MAX_ITEMS_PER_ROW = 36;
 
-    private readonly ConnectionPool $connectionPool;
-    private readonly ListviewMediaResolver $mediaResolver;
-    private readonly FileReferencePrefetcher $fileReferencePrefetcher;
-
     public function __construct(
-        ?ConnectionPool $connectionPool = null,
-        ?ListviewMediaResolver $mediaResolver = null,
-        ?FileReferencePrefetcher $fileReferencePrefetcher = null
-    ) {
-        $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
-        $this->mediaResolver = $mediaResolver ?? GeneralUtility::makeInstance(ListviewMediaResolver::class);
-        $this->fileReferencePrefetcher = $fileReferencePrefetcher
-            ?? GeneralUtility::makeInstance(FileReferencePrefetcher::class);
-    }
+        private readonly ConnectionPool $connectionPool,
+        private readonly ListviewMediaResolver $mediaResolver,
+        private readonly FileReferencePrefetcher $fileReferencePrefetcher,
+    ) {}
 
     public function renderPageModulePreviewContent(GridColumnItem $item): string
     {
-        $record = ContentElementPreviewRecord::fromGridColumnItem($item);
+        $record = $this->withTranslationFields(ContentElementPreviewRecord::fromGridColumnItem($item));
+        $languageId = (int)($record['sys_language_uid'] ?? 0);
 
-        // The grid / Record payload can omit l18n_parent. Without it we only
-        // query parentid = uid and miss rows that hang off the translation
-        // source, so the preview falsely shows "no rows". Always merge DB.
-        // `tt_content` uses `l18n_parent` (not `l10n_parent`) as DB column.
-        $contentUid = (int)($record['uid'] ?? 0);
-        if ($contentUid > 0) {
-            // Comma-separated field list: TYPO3 13.4 getRecord() accepts string only;
-            // array support was added in TYPO3 14 (see BackendUtility::getRecord).
-            $row = BackendUtility::getRecord(
-                'tt_content',
-                $contentUid,
-                'uid,l18n_parent,sys_language_uid'
-            );
-            if (is_array($row)) {
-                $record = array_replace($record, $row);
-            }
-        }
-        $l10nParent = (int)($record['l18n_parent'] ?? $record['l10n_parent'] ?? 0);
-        $ceLanguage = (int)($record['sys_language_uid'] ?? 0);
-
-        $rows = $this->mediaResolver->resolveRows($contentUid, $l10nParent, $ceLanguage);
-        $lang = $this->getLanguageService();
+        $rows = $this->mediaResolver->resolveRows(
+            (int)($record['uid'] ?? 0),
+            RecordLanguage::contentElementSourceUid($record),
+            $languageId
+        );
 
         $html = '<div class="mpc-vidply-listview-preview w-100 mt-2">';
-
         if ($rows === []) {
-            $warning = htmlspecialchars($lang->sL(self::LLL . 'preview.listview.empty') ?: 'No listview rows configured yet');
-            $hint = htmlspecialchars($lang->sL(self::LLL . 'preview.listview.empty.hint') ?: 'Add at least one row to this listview element');
-            $html .= '<div class="callout callout-warning"><div class="callout-body">';
-            $html .= '<strong>' . $warning . '</strong><br><small class="text-muted">' . $hint . '</small>';
-            $html .= '</div></div>';
+            $html .= $this->renderEmptyState();
         } else {
-            $summaryLabel = sprintf(
-                $lang->sL(self::LLL . 'preview.listview.summary') ?: '%d listview row(s) configured',
+            $summary = sprintf(
+                $this->label('preview.listview.summary', '%d listview row(s) configured'),
                 count($rows)
             );
-            $html .= '<div class="d-block w-100 small fw-bold mb-2">';
-            $html .= htmlspecialchars($summaryLabel);
-            $html .= '</div>';
-
-            $layoutShelf = $lang->sL(self::LLL . 'preview.listview.layout.shelf') ?: 'Shelf';
-            $layoutGrid = $lang->sL(self::LLL . 'preview.listview.layout.grid') ?: 'Grid';
-            $selManual = $lang->sL(self::LLL . 'preview.listview.selection.manual') ?: 'Manual';
-            $selCategory = $lang->sL(self::LLL . 'preview.listview.selection.category') ?: 'By category';
-
+            $html .= '<div class="d-block w-100 small fw-bold mb-2">' . htmlspecialchars($summary) . '</div>';
             foreach ($rows as $row) {
-                $headline = trim((string)($row['headline'] ?? ''));
-                $layout = (string)($row['layout'] ?? 'shelf');
-                $selectionMode = (string)($row['selection_mode'] ?? 'manual');
-                $relationRowUid = $this->mediaResolver->resolveRelationRowUid($row);
-                $itemCount = $this->countItems($relationRowUid, $selectionMode);
-                $mediaRecords = $this->loadMediaForListviewRow($row, $ceLanguage);
-
-                $html .= '<div class="callout callout-default mpc-vidply-listview-row w-100 my-1 p-2">';
-                $html .= '<div class="container-fluid px-0">';
-                $html .= '<div class="row g-0 gy-2">';
-
-                $html .= '<div class="col-12">';
-                $html .= '<div class="mpc-vidply-listview-row__headline w-100">';
-                $html .= '<strong>' . htmlspecialchars($headline !== '' ? $headline : 'Untitled row') . '</strong>';
-                $html .= '</div></div>';
-
-                $html .= '<div class="col-12">';
-                $html .= '<div class="mpc-vidply-listview-row__media w-100">';
-                $html .= $this->renderListviewRowMediaTiles($mediaRecords, $lang);
-                $html .= '</div></div>';
-
-                $html .= '<div class="col-12">';
-                $html .= '<div class="mpc-vidply-listview-row__meta w-100 lh-sm">';
-                $html .= '<span class="badge text-bg-info">'
-                    . htmlspecialchars($layout === 'grid' ? $layoutGrid : $layoutShelf)
-                    . '</span>';
-                $html .= ' <span class="badge text-bg-secondary ms-1">'
-                    . htmlspecialchars($selectionMode === 'category' ? $selCategory : $selManual)
-                    . '</span>';
-                $html .= ' <span class="text-muted small ms-1">('
-                    . (int)$itemCount . ' items)</span>';
-                $html .= $this->renderListviewRowPreviewHints($row, $mediaRecords, $lang);
-                $html .= '</div></div>';
-
-                $html .= '</div></div></div>';
+                $html .= $this->renderRow($row, $languageId);
             }
         }
-
-        $detailPage = $this->resolveDetailPageUid($record['tx_mpcvidply_detail_page'] ?? null);
-        if ($detailPage > 0) {
-            $detailLabel = sprintf(
-                $lang->sL(self::LLL . 'preview.listview.detail_page') ?: 'Detail page: PID %d',
-                $detailPage
-            );
-            $html .= '<p class="small text-muted w-100 mb-0 mt-2">'
-                . htmlspecialchars($detailLabel)
-                . '</p>';
-        } else {
-            $warning = htmlspecialchars(
-                $lang->sL(self::LLL . 'preview.listview.detail_page.missing')
-                    ?: 'No detail page selected — card links will not be generated'
-            );
-            $html .= '<div class="callout callout-warning w-100 mt-2"><div class="callout-body">'
-                . '<small class="text-body-secondary">' . $warning . '</small></div></div>';
-        }
-
+        $html .= $this->renderDetailPageNotice(
+            $this->resolveDetailPageUid($record['tx_mpcvidply_detail_page'] ?? null)
+        );
         $html .= '</div>';
 
         return $html;
+    }
+
+    /**
+     * The grid / Record payload can omit l18n_parent. Without it we only query
+     * parentid = uid and miss rows that hang off the translation source, so the
+     * preview falsely shows "no rows". Always merge DB.
+     *
+     * @param array<string, mixed> $record
+     * @return array<string, mixed>
+     */
+    private function withTranslationFields(array $record): array
+    {
+        $contentUid = (int)($record['uid'] ?? 0);
+        if ($contentUid <= 0) {
+            return $record;
+        }
+
+        // Comma-separated field list: TYPO3 13.4 getRecord() accepts string only;
+        // array support was added in TYPO3 14 (see BackendUtility::getRecord).
+        $row = BackendUtility::getRecord('tt_content', $contentUid, 'uid,l18n_parent,sys_language_uid');
+
+        return is_array($row) ? array_replace($record, $row) : $record;
+    }
+
+    private function renderEmptyState(): string
+    {
+        $warning = $this->label('preview.listview.empty', 'No listview rows configured yet');
+        $hint = $this->label('preview.listview.empty.hint', 'Add at least one row to this listview element');
+
+        return '<div class="callout callout-warning"><div class="callout-body">'
+            . '<strong>' . htmlspecialchars($warning) . '</strong><br>'
+            . '<small class="text-muted">' . htmlspecialchars($hint) . '</small>'
+            . '</div></div>';
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function renderRow(array $row, int $languageId): string
+    {
+        $headline = trim((string)($row['headline'] ?? ''));
+        $selectionMode = (string)($row['selection_mode'] ?? 'manual');
+        $itemCount = $this->countItems($this->mediaResolver->resolveRelationRowUid($row), $selectionMode);
+        $mediaRecords = $this->loadMediaForListviewRow($row, $languageId);
+
+        $layoutLabel = ($row['layout'] ?? 'shelf') === 'grid'
+            ? $this->label('preview.listview.layout.grid', 'Grid')
+            : $this->label('preview.listview.layout.shelf', 'Shelf');
+        $selectionLabel = $selectionMode === 'category'
+            ? $this->label('preview.listview.selection.category', 'By category')
+            : $this->label('preview.listview.selection.manual', 'Manual');
+
+        $html = '<div class="callout callout-default mpc-vidply-listview-row w-100 my-1 p-2">';
+        $html .= '<div class="container-fluid px-0">';
+        $html .= '<div class="row g-0 gy-2">';
+
+        $html .= '<div class="col-12">';
+        $html .= '<div class="mpc-vidply-listview-row__headline w-100">';
+        $html .= '<strong>' . htmlspecialchars($headline !== '' ? $headline : 'Untitled row') . '</strong>';
+        $html .= '</div></div>';
+
+        $html .= '<div class="col-12">';
+        $html .= '<div class="mpc-vidply-listview-row__media w-100">';
+        $html .= $this->renderMediaTiles($mediaRecords);
+        $html .= '</div></div>';
+
+        $html .= '<div class="col-12">';
+        $html .= '<div class="mpc-vidply-listview-row__meta w-100 lh-sm">';
+        $html .= '<span class="badge text-bg-info">' . htmlspecialchars($layoutLabel) . '</span>';
+        $html .= ' <span class="badge text-bg-secondary ms-1">' . htmlspecialchars($selectionLabel) . '</span>';
+        $html .= ' <span class="text-muted small ms-1">(' . $itemCount . ' items)</span>';
+        $html .= $this->renderRowHint($selectionMode, $itemCount, count($mediaRecords));
+        $html .= '</div></div>';
+
+        $html .= '</div></div></div>';
+
+        return $html;
+    }
+
+    private function renderDetailPageNotice(int $detailPageUid): string
+    {
+        if ($detailPageUid > 0) {
+            $label = sprintf($this->label('preview.listview.detail_page', 'Detail page: PID %d'), $detailPageUid);
+
+            return '<p class="small text-muted w-100 mb-0 mt-2">' . htmlspecialchars($label) . '</p>';
+        }
+
+        $warning = $this->label(
+            'preview.listview.detail_page.missing',
+            'No detail page selected — card links will not be generated'
+        );
+
+        return '<div class="callout callout-warning w-100 mt-2"><div class="callout-body">'
+            . '<small class="text-body-secondary">' . htmlspecialchars($warning) . '</small></div></div>';
     }
 
     private function countItems(int $rowUid, string $selectionMode): int
@@ -184,92 +188,86 @@ final class ListviewPreviewRenderer extends StandardContentPreviewRenderer
     /**
      * @param list<array<string, mixed>> $mediaRecords
      */
-    private function renderListviewRowMediaTiles(array $mediaRecords, LanguageService $lang): string
+    private function renderMediaTiles(array $mediaRecords): string
     {
         if ($mediaRecords === []) {
-            $empty = $lang->sL(self::LLL . 'preview.listview.row_items_empty') ?: 'No items in this row';
-
             return '<div class="row g-0 mx-0 w-100"><div class="col-12 small text-muted">'
-                . htmlspecialchars($empty) . '</div></div>';
+                . htmlspecialchars($this->label('preview.listview.row_items_empty', 'No items in this row'))
+                . '</div></div>';
         }
 
-        $mediaUids = array_values(array_filter(
-            array_map(static fn (array $m): int => (int)($m['uid'] ?? 0), $mediaRecords),
-            static fn (int $u): bool => $u > 0
-        ));
-        $posterRefsByMediaUid = $this->fileReferencePrefetcher->prefetchField($mediaUids, 'poster');
+        $posters = $this->fileReferencePrefetcher->prefetchPosters($mediaRecords);
 
         $html = '<div class="mpc-vidply-listview-row-items row g-2 mx-0 w-100 align-items-start justify-content-start">';
         foreach ($mediaRecords as $media) {
             $uid = (int)($media['uid'] ?? 0);
-            if ($uid <= 0) {
-                continue;
+            if ($uid > 0) {
+                $html .= $this->renderMediaTile($uid, (string)($media['title'] ?? ''), $posters[$uid] ?? null);
             }
-            $defaultUid = (int)($media['l10n_parent'] ?? 0);
-            if ($defaultUid <= 0) {
-                $defaultUid = $uid;
-            }
-            $refs = $posterRefsByMediaUid[$uid] ?? $posterRefsByMediaUid[$defaultUid] ?? [];
-            $title = (string)($media['title'] ?? '');
-            $alt = $title;
-            if ($refs !== []) {
-                $alt0 = trim((string)$refs[0]->getAlternative());
-                if ($alt0 !== '') {
-                    $alt = $alt0;
-                }
-            }
-            $imgUrl = $this->resolveFirstPosterImageUrl($refs);
-            $html .= '<div class="col-auto">';
-            $html .= '<div class="mpc-vidply-listview-tile text-center" style="width:6.25rem;max-width:100%;">';
-            if ($imgUrl !== null && $imgUrl !== '') {
-                $html .= '<div class="w-100 rounded-1 overflow-hidden bg-light" style="height:3.5rem;">';
-                $html .= '<img class="w-100 h-100 object-fit-cover" src="' . htmlspecialchars($imgUrl) . '" alt="'
-                    . htmlspecialchars($alt) . '" loading="lazy" width="100" height="56" />';
-                $html .= '</div>';
-            } else {
-                if ($title === '') {
-                    $initial = '—';
-                } else {
-                    $initial = function_exists('mb_substr') ? mb_substr($title, 0, 1) : substr($title, 0, 1);
-                }
-                $html .= '<div class="d-flex w-100 align-items-center justify-content-center small text-muted'
-                    . ' bg-light rounded-1" style="height:3.5rem;">'
-                    . htmlspecialchars($initial) . '</div>';
-            }
-            $html .= '<div class="w-100 small text-break mt-1 lh-sm">'
-                . htmlspecialchars($title !== '' ? $title : ('#' . (string)$uid)) . '</div>';
-            $html .= '</div></div>';
         }
         $html .= '</div>';
 
         return $html;
     }
 
-    /**
-     * Truncation / cap notes placed after the media area with the other row meta.
-     *
-     * @param array<string, mixed> $row
-     * @param list<array<string, mixed>> $mediaRecords
-     */
-    private function renderListviewRowPreviewHints(array $row, array $mediaRecords, LanguageService $lang): string
+    private function renderMediaTile(int $uid, string $title, ?FileReference $poster): string
     {
-        $selectionMode = (string)($row['selection_mode'] ?? 'manual');
-        $html = '';
-        if ($selectionMode === 'manual') {
-            $relationRowUid = $this->mediaResolver->resolveRelationRowUid($row);
-            $mmTotal = $relationRowUid > 0 ? $this->countItems($relationRowUid, 'manual') : 0;
-            if ($mmTotal > count($mediaRecords)) {
-                $more = $lang->sL(self::LLL . 'preview.listview.row_items_truncated') ?: '%1$d of %2$d items shown';
-                $html .= '<div class="d-block w-100 small text-muted mt-1">'
-                    . htmlspecialchars(sprintf($more, count($mediaRecords), $mmTotal)) . '</div>';
-            }
-        } elseif (count($mediaRecords) >= self::PREVIEW_MAX_ITEMS_PER_ROW) {
-            $cap = $lang->sL(self::LLL . 'preview.listview.row_items_capped') ?: 'Preview shows at most %d items per row';
-            $html .= '<div class="d-block w-100 small text-muted mt-1">'
-                . htmlspecialchars(sprintf($cap, self::PREVIEW_MAX_ITEMS_PER_ROW)) . '</div>';
+        $imageUrl = $poster !== null ? $this->resolvePosterUrl($poster) : null;
+
+        $html = '<div class="col-auto">';
+        $html .= '<div class="mpc-vidply-listview-tile text-center" style="width:6.25rem;max-width:100%;">';
+        if ($imageUrl !== null) {
+            $alt = trim((string)$poster?->getAlternative());
+            $html .= '<div class="w-100 rounded-1 overflow-hidden bg-light" style="height:3.5rem;">';
+            $html .= '<img class="w-100 h-100 object-fit-cover" src="' . htmlspecialchars($imageUrl) . '" alt="'
+                . htmlspecialchars($alt !== '' ? $alt : $title) . '" loading="lazy" width="100" height="56" />';
+            $html .= '</div>';
+        } else {
+            $html .= '<div class="d-flex w-100 align-items-center justify-content-center small text-muted'
+                . ' bg-light rounded-1" style="height:3.5rem;">'
+                . htmlspecialchars($title !== '' ? mb_substr($title, 0, 1) : '—') . '</div>';
         }
+        $html .= '<div class="w-100 small text-break mt-1 lh-sm">'
+            . htmlspecialchars($title !== '' ? $title : '#' . $uid) . '</div>';
+        $html .= '</div></div>';
 
         return $html;
+    }
+
+    private function resolvePosterUrl(FileReference $poster): ?string
+    {
+        try {
+            return PosterThumbnail::resolveUrl($poster);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Truncation / cap note placed after the media area with the other row meta.
+     */
+    private function renderRowHint(string $selectionMode, int $itemCount, int $shownCount): string
+    {
+        if ($selectionMode === 'manual') {
+            if ($itemCount <= $shownCount) {
+                return '';
+            }
+            $hint = sprintf(
+                $this->label('preview.listview.row_items_truncated', '%1$d of %2$d items shown'),
+                $shownCount,
+                $itemCount
+            );
+        } else {
+            if ($shownCount < self::PREVIEW_MAX_ITEMS_PER_ROW) {
+                return '';
+            }
+            $hint = sprintf(
+                $this->label('preview.listview.row_items_capped', 'Preview shows at most %d items per row'),
+                self::PREVIEW_MAX_ITEMS_PER_ROW
+            );
+        }
+
+        return '<div class="d-block w-100 small text-muted mt-1">' . htmlspecialchars($hint) . '</div>';
     }
 
     /**
@@ -288,42 +286,6 @@ final class ListviewPreviewRenderer extends StandardContentPreviewRenderer
     }
 
     /**
-     * @param FileReference[] $fileReferences
-     */
-    private function resolveFirstPosterImageUrl(array $fileReferences): ?string
-    {
-        if ($fileReferences === []) {
-            return null;
-        }
-        $fileReference = $fileReferences[0];
-        try {
-            $file = $fileReference->getOriginalFile();
-            if ($file->exists() && $file->isImage()) {
-                $publicUrl = $file->getPublicUrl();
-                if ($publicUrl !== null && $publicUrl !== '') {
-                    return (string)$publicUrl;
-                }
-                $processedFile = $file->process(
-                    ProcessedFile::CONTEXT_IMAGEPREVIEW,
-                    ['width' => 200, 'height' => 150]
-                );
-                if ($processedFile !== null) {
-                    $url = $processedFile->getPublicUrl();
-                    if ($url !== null && $url !== '') {
-                        return (string)$url;
-                    }
-                }
-            }
-        } catch (ResourceDoesNotExistException) {
-            return null;
-        } catch (\Throwable) {
-            return null;
-        }
-
-        return null;
-    }
-
-    /**
      * Normalize the `tx_mpcvidply_detail_page` field value which can arrive as:
      *  - int (legacy DB row array)
      *  - numeric string like "42" (old-style CSV / single group value)
@@ -332,47 +294,34 @@ final class ListviewPreviewRenderer extends StandardContentPreviewRenderer
      */
     private function resolveDetailPageUid(mixed $value): int
     {
-        if ($value === null || $value === '' || $value === false) {
+        if (is_iterable($value)) {
+            // The field holds a single page, so the first entry is the one.
+            foreach ($value as $entry) {
+                return $this->resolvePageUid($entry);
+            }
             return 0;
         }
-        if (is_int($value)) {
-            return $value;
-        }
-        if (is_string($value)) {
-            $first = strtok($value, ',');
-            return $first !== false ? (int)$first : 0;
-        }
-        if (is_object($value)) {
-            if (method_exists($value, 'getUid')) {
-                return (int)$value->getUid();
-            }
-            if ($value instanceof \Traversable || is_iterable($value)) {
-                foreach ($value as $entry) {
-                    if (is_object($entry) && method_exists($entry, 'getUid')) {
-                        return (int)$entry->getUid();
-                    }
-                    if (is_array($entry)) {
-                        return (int)($entry['uid'] ?? 0);
-                    }
-                    if (is_numeric($entry)) {
-                        return (int)$entry;
-                    }
-                }
-            }
-        }
-        if (is_array($value)) {
-            $first = reset($value);
-            if (is_object($first) && method_exists($first, 'getUid')) {
-                return (int)$first->getUid();
-            }
-            if (is_array($first)) {
-                return (int)($first['uid'] ?? 0);
-            }
-            if (is_numeric($first)) {
-                return (int)$first;
-            }
-        }
-        return 0;
+
+        return $this->resolvePageUid($value);
+    }
+
+    private function resolvePageUid(mixed $page): int
+    {
+        return match (true) {
+            is_object($page) => method_exists($page, 'getUid') ? (int)$page->getUid() : 0,
+            is_array($page) => (int)($page['uid'] ?? 0),
+            // The cast reads the first uid of a list like "42,43".
+            is_scalar($page) => (int)$page,
+            default => 0,
+        };
+    }
+
+    /**
+     * Backend label with an English fallback.
+     */
+    private function label(string $key, string $fallback): string
+    {
+        return $this->getLanguageService()->sL(self::LLL . $key) ?: $fallback;
     }
 
     protected function getLanguageService(): LanguageService

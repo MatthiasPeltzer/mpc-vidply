@@ -1,0 +1,10 @@
+# Prints the variables the card templates receive instead of the markup.
+config.disableAllHeaderCode = 1
+tt_content.mpc_vidply_listview {
+    templateName = ListviewJson
+    templateRootPaths.10 = EXT:mpc_vidply/Tests/Functional/Fixtures/Templates/
+}
+tt_content.mpc_vidply_detail {
+    templateName = DetailJson
+    templateRootPaths.10 = EXT:mpc_vidply/Tests/Functional/Fixtures/Templates/
+}

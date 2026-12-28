@@ -27,8 +27,6 @@ final class MediaCacheTagger
     private const MEDIA_TABLE = 'tx_mpcvidply_media';
     private const PRIVACY_TABLE = 'tx_mpcvidply_privacy_settings';
 
-    private readonly ConnectionPool $connectionPool;
-
     /**
      * Next visibility change per access time, so a page with several elements
      * needs one lookup.
@@ -37,10 +35,9 @@ final class MediaCacheTagger
      */
     private array $nextChangeByAccessTime = [];
 
-    public function __construct(?ConnectionPool $connectionPool = null)
-    {
-        $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
-    }
+    public function __construct(
+        private readonly ConnectionPool $connectionPool,
+    ) {}
 
     /**
      * Tag the current page with the media table. The page expires at the latest

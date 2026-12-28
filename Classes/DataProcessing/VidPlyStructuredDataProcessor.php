@@ -10,7 +10,6 @@ use Mpc\MpcVidply\Service\VidPlyPageMediaResolver;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\CMS\Frontend\ContentObject\DataProcessorInterface;
 
@@ -25,19 +24,11 @@ use TYPO3\CMS\Frontend\ContentObject\DataProcessorInterface;
  */
 final class VidPlyStructuredDataProcessor implements DataProcessorInterface
 {
-    private readonly VidPlyPageMediaResolver $pageMediaResolver;
-    private readonly MediaObjectJsonLdBuilder $jsonLdBuilder;
-    private readonly MediaCacheTagger $cacheTagger;
-
     public function __construct(
-        ?VidPlyPageMediaResolver $pageMediaResolver = null,
-        ?MediaObjectJsonLdBuilder $jsonLdBuilder = null,
-        ?MediaCacheTagger $cacheTagger = null
-    ) {
-        $this->pageMediaResolver = $pageMediaResolver ?? GeneralUtility::makeInstance(VidPlyPageMediaResolver::class);
-        $this->jsonLdBuilder = $jsonLdBuilder ?? GeneralUtility::makeInstance(MediaObjectJsonLdBuilder::class);
-        $this->cacheTagger = $cacheTagger ?? GeneralUtility::makeInstance(MediaCacheTagger::class);
-    }
+        private readonly VidPlyPageMediaResolver $pageMediaResolver,
+        private readonly MediaObjectJsonLdBuilder $jsonLdBuilder,
+        private readonly MediaCacheTagger $cacheTagger,
+    ) {}
 
     /**
      * @param array<string, mixed> $contentObjectConfiguration

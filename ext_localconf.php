@@ -75,44 +75,32 @@ try {
     $extConf = [];
 }
 
+// The extension must also be a media file extension, so the file list renders thumbnails
+// for the online media container file.
+$registerOnlineMediaHelper = static function (string $fileExtension, string $helperClass): void {
+    $GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['onlineMediaHelpers'][$fileExtension] ??= $helperClass;
+
+    $mediaExt = GeneralUtility::trimExplode(',', (string)($GLOBALS['TYPO3_CONF_VARS']['SYS']['mediafile_ext'] ?? ''), true);
+    if (!in_array($fileExtension, $mediaExt, true)) {
+        $mediaExt[] = $fileExtension;
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['mediafile_ext'] = implode(',', $mediaExt);
+    }
+};
+
 // HLS / DASH before external audio: `.m3u8` is valid for both, but TV streams
 // should default to the video helpers when no record media type is available.
 if (trim((string)($extConf['allowedVideoDomains'] ?? '')) !== '') {
-    $GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['onlineMediaHelpers']['hls'] ??= HlsHelper::class;
-    $mediaExt = GeneralUtility::trimExplode(',', (string)($GLOBALS['TYPO3_CONF_VARS']['SYS']['mediafile_ext'] ?? ''), true);
-    if (!in_array('hls', $mediaExt, true)) {
-        $mediaExt[] = 'hls';
-        $GLOBALS['TYPO3_CONF_VARS']['SYS']['mediafile_ext'] = implode(',', $mediaExt);
-    }
-    $GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['onlineMediaHelpers']['dash'] ??= DashHelper::class;
-    if (!in_array('dash', $mediaExt, true)) {
-        $mediaExt[] = 'dash';
-        $GLOBALS['TYPO3_CONF_VARS']['SYS']['mediafile_ext'] = implode(',', $mediaExt);
-    }
-    $GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['onlineMediaHelpers']['externalvideo'] ??= ExternalVideoHelper::class;
-    if (!in_array('externalvideo', $mediaExt, true)) {
-        $mediaExt[] = 'externalvideo';
-        $GLOBALS['TYPO3_CONF_VARS']['SYS']['mediafile_ext'] = implode(',', $mediaExt);
-    }
+    $registerOnlineMediaHelper('hls', HlsHelper::class);
+    $registerOnlineMediaHelper('dash', DashHelper::class);
+    $registerOnlineMediaHelper('externalvideo', ExternalVideoHelper::class);
 }
 
 if (trim((string)($extConf['allowedAudioDomains'] ?? '')) !== '') {
-    $GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['onlineMediaHelpers']['externalaudio'] ??= ExternalAudioHelper::class;
-    $mediaExt = GeneralUtility::trimExplode(',', (string)($GLOBALS['TYPO3_CONF_VARS']['SYS']['mediafile_ext'] ?? ''), true);
-    if (!in_array('externalaudio', $mediaExt, true)) {
-        $mediaExt[] = 'externalaudio';
-        $GLOBALS['TYPO3_CONF_VARS']['SYS']['mediafile_ext'] = implode(',', $mediaExt);
-    }
+    $registerOnlineMediaHelper('externalaudio', ExternalAudioHelper::class);
 }
 
 // SoundCloud is safe to advertise unconditionally: URLs are validated by host/scheme.
-$GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['onlineMediaHelpers']['soundcloud'] ??= SoundCloudHelper::class;
-// Ensure Filelist treats the online media container file as a media file so thumbnails are rendered
-$mediaExt = GeneralUtility::trimExplode(',', (string)($GLOBALS['TYPO3_CONF_VARS']['SYS']['mediafile_ext'] ?? ''), true);
-if (!in_array('soundcloud', $mediaExt, true)) {
-    $mediaExt[] = 'soundcloud';
-    $GLOBALS['TYPO3_CONF_VARS']['SYS']['mediafile_ext'] = implode(',', $mediaExt);
-}
+$registerOnlineMediaHelper('soundcloud', SoundCloudHelper::class);
 
 $textFileExt = GeneralUtility::trimExplode(',', (string)($GLOBALS['TYPO3_CONF_VARS']['SYS']['textfile_ext'] ?? ''), true);
 if (!in_array('vtt', $textFileExt, true)) {

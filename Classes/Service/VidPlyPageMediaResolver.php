@@ -6,6 +6,7 @@ namespace Mpc\MpcVidply\Service;
 
 use Mpc\MpcVidply\DataProcessing\VidPlyProcessor;
 use Mpc\MpcVidply\Repository\MediaRepository;
+use Mpc\MpcVidply\Utility\RecordLanguage;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -24,15 +25,6 @@ use TYPO3\CMS\Frontend\Page\PageInformation;
  */
 final class VidPlyPageMediaResolver
 {
-    private readonly DetailRequestResolver $detailResolver;
-    private readonly MediaRepository $mediaRepository;
-    private readonly VidPlyProcessor $vidPlyProcessor;
-    private readonly ListviewMediaResolver $listviewMediaResolver;
-    private readonly FileReferencePrefetcher $fileReferencePrefetcher;
-    private readonly SiteRecordScope $siteRecordScope;
-    private readonly ConnectionPool $connectionPool;
-    private readonly DetailUrlBuilder $detailUrlBuilder;
-
     /**
      * Fallback detail page per site identifier ("" for pages outside any site).
      *
@@ -48,24 +40,15 @@ final class VidPlyPageMediaResolver
     private array $posterUrlByMediaUid = [];
 
     public function __construct(
-        ?DetailRequestResolver $detailResolver = null,
-        ?MediaRepository $mediaRepository = null,
-        ?VidPlyProcessor $vidPlyProcessor = null,
-        ?ListviewMediaResolver $listviewMediaResolver = null,
-        ?FileReferencePrefetcher $fileReferencePrefetcher = null,
-        ?ConnectionPool $connectionPool = null,
-        ?DetailUrlBuilder $detailUrlBuilder = null,
-        ?SiteRecordScope $siteRecordScope = null
-    ) {
-        $this->detailResolver = $detailResolver ?? GeneralUtility::makeInstance(DetailRequestResolver::class);
-        $this->mediaRepository = $mediaRepository ?? GeneralUtility::makeInstance(MediaRepository::class);
-        $this->vidPlyProcessor = $vidPlyProcessor ?? GeneralUtility::makeInstance(VidPlyProcessor::class);
-        $this->listviewMediaResolver = $listviewMediaResolver ?? GeneralUtility::makeInstance(ListviewMediaResolver::class);
-        $this->fileReferencePrefetcher = $fileReferencePrefetcher ?? GeneralUtility::makeInstance(FileReferencePrefetcher::class);
-        $this->siteRecordScope = $siteRecordScope ?? GeneralUtility::makeInstance(SiteRecordScope::class);
-        $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
-        $this->detailUrlBuilder = $detailUrlBuilder ?? GeneralUtility::makeInstance(DetailUrlBuilder::class);
-    }
+        private readonly DetailRequestResolver $detailResolver,
+        private readonly MediaRepository $mediaRepository,
+        private readonly VidPlyProcessor $vidPlyProcessor,
+        private readonly ListviewMediaResolver $listviewMediaResolver,
+        private readonly FileReferencePrefetcher $fileReferencePrefetcher,
+        private readonly ConnectionPool $connectionPool,
+        private readonly DetailUrlBuilder $detailUrlBuilder,
+        private readonly SiteRecordScope $siteRecordScope,
+    ) {}
 
     /**
      * @return array{
@@ -84,7 +67,7 @@ final class VidPlyPageMediaResolver
     public function resolveStructuredData(ServerRequestInterface $request, ContentObjectRenderer $cObj): ?array
     {
         $languageId = FrontendLanguageResolver::resolveLanguageId($request);
-        $pageId = $this->resolvePageId($request);
+        $pageId = $this->detailResolver->resolvePageId($request);
         if ($pageId <= 0) {
             return null;
         }
@@ -128,7 +111,7 @@ final class VidPlyPageMediaResolver
         $items = [];
         foreach ($mediaEntries as $entry) {
             $media = $entry['media'];
-            $defaultUid = $this->resolveDefaultMediaUid($media);
+            $defaultUid = RecordLanguage::defaultUid($media);
             if ($defaultUid <= 0 || isset($seenDefaultUids[$defaultUid])) {
                 continue;
             }
@@ -175,11 +158,10 @@ final class VidPlyPageMediaResolver
 
         foreach ($this->findAllContentElementsByType($pageId, 'mpc_vidply', $languageId) as $contentElement) {
             $contentUid = (int)($contentElement['uid'] ?? 0);
-            $translationSourceUid = (int)($contentElement['l18n_parent'] ?? $contentElement['l10n_parent'] ?? 0);
             $mediaRecords = $this->mediaRepository->findByContentUid(
                 $contentUid,
                 $languageId,
-                $translationSourceUid > 0 ? $translationSourceUid : 0
+                max(0, RecordLanguage::contentElementSourceUid($contentElement))
             );
             foreach ($mediaRecords as $media) {
                 $entries[] = ['media' => $media, 'contentElement' => $contentElement, 'detailPageUid' => 0];
@@ -222,8 +204,8 @@ final class VidPlyPageMediaResolver
             return null;
         }
 
-        $defaultUid = $this->resolveDefaultMediaUid($media);
-        $pageId = (int)($contentElement['pid'] ?? $this->resolvePageId($request));
+        $defaultUid = RecordLanguage::defaultUid($media);
+        $pageId = (int)($contentElement['pid'] ?? $this->detailResolver->resolvePageId($request));
 
         $watchUrl = $isDetailView
             ? $this->detailUrlBuilder->build(
@@ -308,16 +290,6 @@ final class VidPlyPageMediaResolver
     }
 
     /**
-     * @param array<string, mixed> $media
-     */
-    private function resolveDefaultMediaUid(array $media): int
-    {
-        $parent = (int)($media['l10n_parent'] ?? 0);
-
-        return $parent > 0 ? $parent : (int)($media['uid'] ?? 0);
-    }
-
-    /**
      * First page with a detail content element in the given site; a detail
      * page of another site would produce a link to a foreign domain.
      */
@@ -360,21 +332,10 @@ final class VidPlyPageMediaResolver
      */
     private function prefetchPosterUrls(array $mediaRecords): void
     {
-        $uids = [];
-        foreach ($mediaRecords as $media) {
-            $uids[] = (int)($media['uid'] ?? 0);
-            $uids[] = (int)($media['l10n_parent'] ?? 0);
-        }
-        $uids = array_values(array_unique(array_filter($uids, static fn (int $uid): bool => $uid > 0)));
-        if ($uids === []) {
-            return;
-        }
-
-        $references = $this->fileReferencePrefetcher->prefetchField($uids, 'poster');
+        $posters = $this->fileReferencePrefetcher->prefetchPosters($mediaRecords);
         foreach ($mediaRecords as $media) {
             $uid = (int)($media['uid'] ?? 0);
-            $reference = $references[$uid][0] ?? $references[(int)($media['l10n_parent'] ?? 0)][0] ?? null;
-            $url = $reference !== null ? (string)$reference->getPublicUrl() : '';
+            $url = isset($posters[$uid]) ? (string)$posters[$uid]->getPublicUrl() : '';
             $this->posterUrlByMediaUid[$uid] = $url !== '' ? $url : null;
         }
     }
@@ -477,20 +438,5 @@ final class VidPlyPageMediaResolver
         }
 
         return '';
-    }
-
-    private function resolvePageId(ServerRequestInterface $request): int
-    {
-        $pageInformation = $request->getAttribute('frontend.page.information');
-        if ($pageInformation instanceof PageInformation) {
-            return (int)$pageInformation->getId();
-        }
-
-        $routing = $request->getAttribute('routing');
-        if ($routing !== null && method_exists($routing, 'getPageId')) {
-            return (int)$routing->getPageId();
-        }
-
-        return 0;
     }
 }

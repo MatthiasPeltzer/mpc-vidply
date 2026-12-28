@@ -7,7 +7,6 @@ namespace Mpc\MpcVidply\PageTitle;
 use Mpc\MpcVidply\Service\DetailRequestResolver;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\PageTitle\PageTitleProviderInterface;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Overrides the HTML <title> tag when the current request resolves to a VidPly
@@ -19,13 +18,11 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 final class VidPlyDetailPageTitleProvider implements PageTitleProviderInterface
 {
-    private readonly DetailRequestResolver $resolver;
     private ?ServerRequestInterface $request = null;
 
-    public function __construct(?DetailRequestResolver $resolver = null)
-    {
-        $this->resolver = $resolver ?? GeneralUtility::makeInstance(DetailRequestResolver::class);
-    }
+    public function __construct(
+        private readonly DetailRequestResolver $resolver,
+    ) {}
 
     public function setRequest(ServerRequestInterface $request): void
     {

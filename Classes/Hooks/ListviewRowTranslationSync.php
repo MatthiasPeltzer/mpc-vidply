@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Mpc\MpcVidply\Hooks;
 
 use Mpc\MpcVidply\Service\ListviewRowLocalizationService;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Creates and maintains localized `tx_mpcvidply_listview_row` records when a
@@ -18,14 +17,9 @@ final class ListviewRowTranslationSync extends AbstractContentTranslationSyncHoo
 {
     private const CTYPE = 'mpc_vidply_listview';
 
-    private readonly ListviewRowLocalizationService $localizationService;
-
     public function __construct(
-        ?ListviewRowLocalizationService $localizationService = null
-    ) {
-        $this->localizationService = $localizationService
-            ?? GeneralUtility::makeInstance(ListviewRowLocalizationService::class);
-    }
+        private readonly ListviewRowLocalizationService $localizationService,
+    ) {}
 
     protected function getContentType(): string
     {

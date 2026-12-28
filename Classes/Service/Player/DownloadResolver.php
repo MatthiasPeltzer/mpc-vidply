@@ -6,7 +6,6 @@ namespace Mpc\MpcVidply\Service\Player;
 
 use Mpc\MpcVidply\Enums\MediaMimeType;
 use Mpc\MpcVidply\Utility\HttpUrlGuard;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Picks the file a download should point at and describes it the way the
@@ -44,16 +43,10 @@ final class DownloadResolver
         'audio/webm' => 'WebM',
     ];
 
-    private readonly MediaFileRegistry $files;
-    private readonly LocaleFormatter $localeFormatter;
-
     public function __construct(
-        ?MediaFileRegistry $files = null,
-        ?LocaleFormatter $localeFormatter = null
-    ) {
-        $this->files = $files ?? GeneralUtility::makeInstance(MediaFileRegistry::class);
-        $this->localeFormatter = $localeFormatter ?? GeneralUtility::makeInstance(LocaleFormatter::class);
-    }
+        private readonly MediaFileRegistry $files,
+        private readonly LocaleFormatter $localeFormatter,
+    ) {}
 
     /**
      * @param array<string, mixed> $track

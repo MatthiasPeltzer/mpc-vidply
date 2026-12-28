@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Mpc\MpcVidply\Service;
 
+use Mpc\MpcVidply\Utility\RecordLanguage;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Reads the sys_category relations of `tx_mpcvidply_media` records.
@@ -20,16 +20,10 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 final class MediaCategoryResolver
 {
-    private readonly ConnectionPool $connectionPool;
-    private readonly CategoryTitleResolver $categoryTitleResolver;
-
     public function __construct(
-        ?ConnectionPool $connectionPool = null,
-        ?CategoryTitleResolver $categoryTitleResolver = null
-    ) {
-        $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
-        $this->categoryTitleResolver = $categoryTitleResolver ?? GeneralUtility::makeInstance(CategoryTitleResolver::class);
-    }
+        private readonly ConnectionPool $connectionPool,
+        private readonly CategoryTitleResolver $categoryTitleResolver,
+    ) {}
 
     /**
      * Categories of a list of media records, indexed by media uid.
@@ -66,7 +60,7 @@ final class MediaCategoryResolver
      */
     public function resolveForMedia(array $media, array $categoryMap): array
     {
-        $categories = $categoryMap[$this->resolveRelationUid($media)] ?? [];
+        $categories = $categoryMap[RecordLanguage::defaultUid($media)] ?? [];
         if ($categories === [] && (int)($media['l10n_parent'] ?? 0) > 0) {
             $categories = $categoryMap[(int)($media['uid'] ?? 0)] ?? [];
         }
@@ -91,7 +85,7 @@ final class MediaCategoryResolver
             if (!is_array($media)) {
                 continue;
             }
-            $relationUid = $this->resolveRelationUid($media);
+            $relationUid = RecordLanguage::defaultUid($media);
             if ($relationUid > 0) {
                 $uids[] = $relationUid;
             }
@@ -102,16 +96,6 @@ final class MediaCategoryResolver
         }
 
         return array_values(array_unique($uids, SORT_NUMERIC));
-    }
-
-    /**
-     * @param array<string, mixed> $media
-     */
-    private function resolveRelationUid(array $media): int
-    {
-        $l10nParent = (int)($media['l10n_parent'] ?? 0);
-
-        return $l10nParent > 0 ? $l10nParent : (int)($media['uid'] ?? 0);
     }
 
     /**

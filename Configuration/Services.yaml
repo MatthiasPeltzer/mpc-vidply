@@ -16,9 +16,8 @@ services:
       - '../Classes/OnlineMedia/Helpers/ExternalMediaDomainValidationTrait.php'
       - '../Classes/OnlineMedia/Helpers/AbstractExternalMediaHelper.php'
 
-  # DataProcessors are instantiated via GeneralUtility::makeInstance() from
-  # TypoScript, so they must be marked public for the service locator fallback
-  # in their constructors to resolve dependencies.
+  # DataProcessors are referenced by class name in TypoScript. TYPO3 only gets
+  # them from the container, with their dependencies, when they are public.
   Mpc\MpcVidply\DataProcessing\VidPlyProcessor:
     public: true
 
@@ -79,10 +78,6 @@ services:
 
   Mpc\MpcVidply\Backend\Preview\ListviewPreviewRenderer:
     public: true
-    arguments:
-      $connectionPool: '@TYPO3\CMS\Core\Database\ConnectionPool'
-      $mediaResolver: '@Mpc\MpcVidply\Service\ListviewMediaResolver'
-      $fileReferencePrefetcher: '@Mpc\MpcVidply\Service\FileReferencePrefetcher'
 
   Mpc\MpcVidply\Hooks\ListviewRowTranslationSync:
     public: true

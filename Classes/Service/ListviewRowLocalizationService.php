@@ -75,16 +75,10 @@ final class ListviewRowLocalizationService
         'sort_by',
     ];
 
-    private readonly ConnectionPool $connectionPool;
-    private readonly ReferenceIndex $referenceIndex;
-
     public function __construct(
-        ?ConnectionPool $connectionPool = null,
-        ?ReferenceIndex $referenceIndex = null
-    ) {
-        $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
-        $this->referenceIndex = $referenceIndex ?? GeneralUtility::makeInstance(ReferenceIndex::class);
-    }
+        private readonly ConnectionPool $connectionPool,
+        private readonly ReferenceIndex $referenceIndex,
+    ) {}
 
     public function ensureLocalizedRowsForTranslation(int $sourceContentUid, int $targetContentUid, int $languageId): void
     {

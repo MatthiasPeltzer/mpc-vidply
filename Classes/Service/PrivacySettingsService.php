@@ -10,7 +10,6 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteInterface;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Service to fetch privacy layer settings from database.
@@ -18,29 +17,19 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * Provides site-wide configuration for privacy layer texts, links, and button labels
  * for YouTube, Vimeo, and SoundCloud.
  * Supports multilingual content via sys_language_uid.
- *
- * Uses constructor injection with fallback for TYPO3 13/14 compatibility.
  */
 final class PrivacySettingsService
 {
-    private readonly ConnectionPool $connectionPool;
-    private readonly LanguageServiceFactory $languageServiceFactory;
-    private readonly SiteRecordScope $siteRecordScope;
-
     /**
      * @var array<string, array<string, mixed>|null>
      */
     private array $settingsCache = [];
 
     public function __construct(
-        ?ConnectionPool $connectionPool = null,
-        ?LanguageServiceFactory $languageServiceFactory = null,
-        ?SiteRecordScope $siteRecordScope = null
-    ) {
-        $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
-        $this->languageServiceFactory = $languageServiceFactory ?? GeneralUtility::makeInstance(LanguageServiceFactory::class);
-        $this->siteRecordScope = $siteRecordScope ?? GeneralUtility::makeInstance(SiteRecordScope::class);
-    }
+        private readonly ConnectionPool $connectionPool,
+        private readonly LanguageServiceFactory $languageServiceFactory,
+        private readonly SiteRecordScope $siteRecordScope,
+    ) {}
 
     /**
      * Get privacy settings for a specific service.

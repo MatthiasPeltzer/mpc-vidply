@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mpc\MpcVidply\Service;
 
+use Mpc\MpcVidply\Utility\RecordLanguage;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -25,19 +26,11 @@ final class FileReferencePrefetcher
 
     private const FOREIGN_TABLE = 'tx_mpcvidply_media';
 
-    private readonly ConnectionPool $connectionPool;
-    private readonly ResourceFactory $resourceFactory;
-    private readonly Context $context;
-
     public function __construct(
-        ?ConnectionPool $connectionPool = null,
-        ?ResourceFactory $resourceFactory = null,
-        ?Context $context = null
-    ) {
-        $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
-        $this->resourceFactory = $resourceFactory ?? GeneralUtility::makeInstance(ResourceFactory::class);
-        $this->context = $context ?? GeneralUtility::makeInstance(Context::class);
-    }
+        private readonly ConnectionPool $connectionPool,
+        private readonly ResourceFactory $resourceFactory,
+        private readonly Context $context,
+    ) {}
 
     /**
      * @param list<int> $mediaUids
@@ -139,5 +132,34 @@ final class FileReferencePrefetcher
         }
 
         return $result;
+    }
+
+    /**
+     * The poster of every media record. Translations without a poster of their
+     * own use the one of the default-language record.
+     *
+     * @param array<array<string, mixed>> $mediaRecords
+     * @return array<int, FileReference> Indexed by the uid of the given record
+     */
+    public function prefetchPosters(array $mediaRecords): array
+    {
+        $mediaUids = [];
+        foreach ($mediaRecords as $media) {
+            $mediaUids[] = (int)($media['uid'] ?? 0);
+            $mediaUids[] = RecordLanguage::defaultUid($media);
+        }
+        $mediaUids = array_values(array_unique(array_filter($mediaUids, static fn (int $uid): bool => $uid > 0)));
+        $references = $this->prefetchField($mediaUids, 'poster');
+
+        $posters = [];
+        foreach ($mediaRecords as $media) {
+            $uid = (int)($media['uid'] ?? 0);
+            $poster = $references[$uid][0] ?? $references[RecordLanguage::defaultUid($media)][0] ?? null;
+            if ($poster !== null) {
+                $posters[$uid] = $poster;
+            }
+        }
+
+        return $posters;
     }
 }

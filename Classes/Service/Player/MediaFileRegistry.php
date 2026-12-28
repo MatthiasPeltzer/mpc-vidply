@@ -29,11 +29,6 @@ final class MediaFileRegistry
     /** Fields whose references carry an alternative "described" VTT source. */
     private const DESCRIBED_SOURCE_FIELDS = ['captions', 'chapters'];
 
-    private readonly FileRepository $fileRepository;
-    private readonly ResourceFactory $resourceFactory;
-    private readonly ConnectionPool $connectionPool;
-    private readonly FileReferencePrefetcher $fileReferencePrefetcher;
-
     /** @var array<int, array<string, list<FileReference>>> */
     private array $referencesByMediaUid = [];
 
@@ -52,22 +47,12 @@ final class MediaFileRegistry
     /** @var array<string, string> */
     private array $inferredMimeTypeByUrl = [];
 
-    /**
-     * Parameters are optional so the registry can also be built through
-     * GeneralUtility::makeInstance() from a DataProcessor.
-     */
     public function __construct(
-        ?FileRepository $fileRepository = null,
-        ?ResourceFactory $resourceFactory = null,
-        ?ConnectionPool $connectionPool = null,
-        ?FileReferencePrefetcher $fileReferencePrefetcher = null
-    ) {
-        $this->fileRepository = $fileRepository ?? GeneralUtility::makeInstance(FileRepository::class);
-        $this->resourceFactory = $resourceFactory ?? GeneralUtility::makeInstance(ResourceFactory::class);
-        $this->connectionPool = $connectionPool ?? GeneralUtility::makeInstance(ConnectionPool::class);
-        $this->fileReferencePrefetcher = $fileReferencePrefetcher
-            ?? GeneralUtility::makeInstance(FileReferencePrefetcher::class);
-    }
+        private readonly FileRepository $fileRepository,
+        private readonly ResourceFactory $resourceFactory,
+        private readonly ConnectionPool $connectionPool,
+        private readonly FileReferencePrefetcher $fileReferencePrefetcher,
+    ) {}
 
     /**
      * Load the references of every given media record in one query and discard

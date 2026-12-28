@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Mpc\MpcVidply\Service\Player;
 
 use Mpc\MpcVidply\Enums\RenderMode;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Merges the results of the player pipeline into the `vidply` array the Fluid
@@ -17,12 +16,9 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 final class PlayerTemplateDataBuilder
 {
-    private readonly EpisodeListBuilder $episodeListBuilder;
-
-    public function __construct(?EpisodeListBuilder $episodeListBuilder = null)
-    {
-        $this->episodeListBuilder = $episodeListBuilder ?? GeneralUtility::makeInstance(EpisodeListBuilder::class);
-    }
+    public function __construct(
+        private readonly EpisodeListBuilder $episodeListBuilder,
+    ) {}
 
     /**
      * @param array<string, mixed> $data
