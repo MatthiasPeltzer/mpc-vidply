@@ -370,6 +370,21 @@ function readWrapConfig(wrap) {
 }
 
 /**
+ * Translated text from the form element.
+ *
+ * @param {HTMLElement} wrap
+ * @param {string} key
+ * @returns {string}
+ */
+function label(wrap, key) {
+  try {
+    return JSON.parse(wrap.dataset.labels || '{}')[key] || key;
+  } catch {
+    return key;
+  }
+}
+
+/**
  * @param {HTMLElement} wrap
  * @param {string} message
  * @param {'info'|'success'|'warning'|'error'} severity
@@ -463,16 +478,16 @@ async function handleImport(wrap) {
   const input = wrap.querySelector(SELECTORS.urlInput);
   const url = input?.value?.trim() || '';
   if (url === '') {
-    setStatus(wrap, 'Please paste a media URL.', 'error');
+    setStatus(wrap, label(wrap, 'missingUrl'), 'error');
     return;
   }
 
   const config = readWrapConfig(wrap);
-  setStatus(wrap, 'Importing…', 'info');
+  setStatus(wrap, label(wrap, 'importing'), 'info');
 
   try {
     if (!TYPO3.settings.ajaxUrls?.mpc_vidply_media_import_url) {
-      setStatus(wrap, 'Import endpoint is not registered. Clear all caches.', 'error');
+      setStatus(wrap, label(wrap, 'endpointMissing'), 'error');
       return;
     }
 
@@ -486,13 +501,13 @@ async function handleImport(wrap) {
     const result = await response.resolve();
 
     if (!result.success) {
-      setStatus(wrap, result.errorMessage || 'Import failed.', 'error');
-      Notification.error('Import failed', result.errorMessage || '');
+      setStatus(wrap, result.errorMessage || label(wrap, 'importFailed'), 'error');
+      Notification.error(label(wrap, 'importFailed'), result.errorMessage || '');
       return;
     }
 
     if (result.detectedLabel) {
-      Notification.success('Detected', result.detectedLabel);
+      Notification.success(label(wrap, 'detected'), result.detectedLabel);
     }
 
     const typeChanged = config.currentMediaType !== result.mediaType;
@@ -510,17 +525,17 @@ async function handleImport(wrap) {
     if (result.mediaFileUid && !mediaFileInserted) {
       setStatus(
         wrap,
-        'Metadata imported, but media file/poster could not be linked automatically. Save and add them manually, or try again.',
+        label(wrap, 'metadataOnly'),
         'warning'
       );
-      Notification.warning('Import partially complete', 'Media file or poster could not be linked automatically.');
+      Notification.warning(label(wrap, 'importPartial'), label(wrap, 'notLinked'));
       return;
     }
 
-    setStatus(wrap, 'Import complete. Save the record to persist.', 'success');
+    setStatus(wrap, label(wrap, 'importComplete'), 'success');
   } catch (error) {
-    setStatus(wrap, 'Import request failed.', 'error');
-    Notification.error('Import failed', String(error));
+    setStatus(wrap, label(wrap, 'importRequestFailed'), 'error');
+    Notification.error(label(wrap, 'importFailed'), String(error));
   }
 }
 
@@ -531,13 +546,13 @@ async function handleImport(wrap) {
 async function handleRefresh(wrap, button) {
   const fileUid = parseInt(button.dataset.fileUid || '0', 10);
   if (fileUid <= 0) {
-    setStatus(wrap, 'No linked media file to refresh.', 'error');
+    setStatus(wrap, label(wrap, 'noLinkedFile'), 'error');
     return;
   }
 
   const config = readWrapConfig(wrap);
   const scope = getRecordScope(wrap);
-  setStatus(wrap, 'Refreshing metadata…', 'info');
+  setStatus(wrap, label(wrap, 'refreshing'), 'info');
 
   try {
     const response = await new AjaxRequest(TYPO3.settings.ajaxUrls.mpc_vidply_media_refresh_metadata).post({
@@ -549,13 +564,13 @@ async function handleRefresh(wrap, button) {
     const result = await response.resolve();
 
     if (!result.success) {
-      setStatus(wrap, result.errorMessage || 'Refresh failed.', 'error');
-      Notification.error('Refresh failed', result.errorMessage || '');
+      setStatus(wrap, result.errorMessage || label(wrap, 'refreshFailed'), 'error');
+      Notification.error(label(wrap, 'refreshFailed'), result.errorMessage || '');
       return;
     }
 
     if (result.typeMismatchWarning) {
-      Notification.warning('Type mismatch', result.typeMismatchWarning);
+      Notification.warning(label(wrap, 'typeMismatch'), result.typeMismatchWarning);
     }
 
     applyFieldValue(wrap, scope, 'title', result.title || '');
@@ -567,11 +582,11 @@ async function handleRefresh(wrap, button) {
       insertFileRelationWithRetry('poster', result.posterFileUid, scope, wrap);
     }
 
-    setStatus(wrap, 'Metadata refreshed.', 'success');
-    Notification.success('Metadata refreshed', result.detectedLabel || '');
+    setStatus(wrap, label(wrap, 'refreshed'), 'success');
+    Notification.success(label(wrap, 'refreshed'), result.detectedLabel || '');
   } catch (error) {
-    setStatus(wrap, 'Refresh request failed.', 'error');
-    Notification.error('Refresh failed', String(error));
+    setStatus(wrap, label(wrap, 'refreshRequestFailed'), 'error');
+    Notification.error(label(wrap, 'refreshFailed'), String(error));
   }
 }
 

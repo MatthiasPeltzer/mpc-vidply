@@ -149,33 +149,34 @@ final class MediaUrlNormalizer
     }
 
     /**
+     * Works on the raw query string: parse_str() would rename keys, drop
+     * repeated ones and re-encode values, which breaks signed media URLs.
+     *
      * @param array<string, mixed> $parts
      */
     private function stripTrackingParams(string $url, array $parts): string
     {
-        if (empty($parts['query'])) {
+        $query = (string)($parts['query'] ?? '');
+        if ($query === '') {
             return $url;
         }
 
-        parse_str((string)$parts['query'], $queryParams);
-        if ($queryParams === []) {
+        $pairs = explode('&', $query);
+        $kept = array_filter($pairs, fn (string $pair): bool => !$this->isTrackingParam($pair));
+        if (count($kept) === count($pairs)) {
             return $url;
         }
 
-        foreach (array_keys($queryParams) as $key) {
-            $lowerKey = strtolower((string)$key);
-            if (str_starts_with($lowerKey, 'utm_') || $lowerKey === 'fbclid' || $lowerKey === 'gclid') {
-                unset($queryParams[$key]);
-            }
-        }
-
-        $scheme = (string)($parts['scheme'] ?? 'https');
-        $host = (string)($parts['host'] ?? '');
-        $path = (string)($parts['path'] ?? '');
-        $port = isset($parts['port']) ? ':' . $parts['port'] : '';
-        $query = $queryParams !== [] ? '?' . http_build_query($queryParams) : '';
+        $base = substr($url, 0, (int)strpos($url, '?'));
         $fragment = isset($parts['fragment']) ? '#' . $parts['fragment'] : '';
 
-        return $scheme . '://' . $host . $port . $path . $query . $fragment;
+        return $base . ($kept !== [] ? '?' . implode('&', $kept) : '') . $fragment;
+    }
+
+    private function isTrackingParam(string $pair): bool
+    {
+        $name = strtolower(rawurldecode(explode('=', $pair, 2)[0]));
+
+        return str_starts_with($name, 'utm_') || $name === 'fbclid' || $name === 'gclid';
     }
 }

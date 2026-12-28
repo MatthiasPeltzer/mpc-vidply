@@ -10,6 +10,26 @@ use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
 
 final class MediaUrlImportElement extends AbstractFormElement
 {
+    /** Labels `mediaUrlImport.js.*` used by `Backend/media-url-import.js`. */
+    private const SCRIPT_LABELS = [
+        'missingUrl',
+        'importing',
+        'endpointMissing',
+        'importFailed',
+        'detected',
+        'metadataOnly',
+        'importPartial',
+        'notLinked',
+        'importComplete',
+        'importRequestFailed',
+        'noLinkedFile',
+        'refreshing',
+        'refreshFailed',
+        'typeMismatch',
+        'refreshed',
+        'refreshRequestFailed',
+    ];
+
     /**
      * @return array<string, mixed>
      */
@@ -82,6 +102,13 @@ final class MediaUrlImportElement extends AbstractFormElement
             $languageService->sL('LLL:EXT:mpc_vidply/Resources/Private/Language/locallang_be.xlf:mediaUrlImport.description')
         );
 
+        $scriptLabels = [];
+        foreach (self::SCRIPT_LABELS as $key) {
+            $scriptLabels[$key] = $languageService->sL(
+                'LLL:EXT:mpc_vidply/Resources/Private/Language/locallang_be.xlf:mediaUrlImport.js.' . $key
+            );
+        }
+
         $resultArray['html'] = '
             <div class="form-control-wrap vidply-media-url-import-wrap"'
             . ($pendingJson !== '' ? ' data-vidply-pending-import="' . $pendingJson . '"' : '')
@@ -90,6 +117,7 @@ final class MediaUrlImportElement extends AbstractFormElement
                  data-item-name="' . htmlspecialchars($itemFormElName) . '"
                  data-table-name="tx_mpcvidply_media"
                  data-pid="' . $pid . '"
+                 data-labels="' . htmlspecialchars((string)json_encode($scriptLabels, JSON_THROW_ON_ERROR)) . '"
                  data-current-media-type="' . htmlspecialchars($currentMediaType) . '">
                 ' . $statusHtml . '
                 <p class="form-text text-muted mb-2">' . $description . '</p>

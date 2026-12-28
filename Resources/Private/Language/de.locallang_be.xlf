@@ -27,9 +27,93 @@
         <source>VidPly Player</source>
         <target>VidPly Player</target>
       </trans-unit>
+      <trans-unit id="mediaUrlImport.allowList.audio">
+        <source>External audio</source>
+        <target>Externes Audio</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.allowList.dash">
+        <source>DASH (.mpd) streaming</source>
+        <target>DASH-Streaming (.mpd)</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.allowList.hls">
+        <source>HLS (.m3u8) streaming</source>
+        <target>HLS-Streaming (.m3u8)</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.allowList.video">
+        <source>External MP4/WebM video</source>
+        <target>Externes MP4-/WebM-Video</target>
+      </trans-unit>
       <trans-unit id="mediaUrlImport.description">
         <source>Paste a YouTube, Vimeo, SoundCloud, streaming, or allowlisted MP4/MP3 URL. VidPly detects the media type, imports the source, and pre-fills title, artist, and poster where available.</source>
         <target>Fügen Sie eine YouTube-, Vimeo-, SoundCloud- oder Streaming-URL oder eine freigegebene MP4-/MP3-URL ein. VidPly erkennt den Medientyp, importiert die Quelle und füllt Titel, Künstler und Poster vor, sofern verfügbar.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.accessDenied">
+        <source>Access denied.</source>
+        <target>Zugriff verweigert.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.allowListMissing">
+        <source>%1$s URLs require an allow-list. Configure "%2$s" in Admin Tools → Settings → Extension Configuration → mpc_vidply.</source>
+        <target>%1$s: Für diese URLs ist eine Freigabeliste nötig. Konfigurieren Sie "%2$s" unter Admin Tools → Settings → Extension Configuration → mpc_vidply.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.fileNotFound">
+        <source>Media file not found.</source>
+        <target>Mediendatei nicht gefunden.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.hostNotAllowed">
+        <source>%1$s URL rejected. The host is not in the configured "%2$s" allow-list (Extension Configuration → mpc_vidply).</source>
+        <target>%1$s: URL abgelehnt. Der Host steht nicht in der Freigabeliste "%2$s" (Extension Configuration → mpc_vidply).</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.invalidStorage">
+        <source>Invalid or inaccessible storage folder.</source>
+        <target>Der Speicherordner ist ungültig oder nicht zugänglich.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.invalidTable">
+        <source>Invalid table.</source>
+        <target>Ungültige Tabelle.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.invalidUrl">
+        <source>The URL is empty or invalid. Paste a full http(s) link to a supported media source.</source>
+        <target>Die URL ist leer oder ungültig. Fügen Sie einen vollständigen http(s)-Link zu einer unterstützten Medienquelle ein.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.missingUrl">
+        <source>Please paste a media URL.</source>
+        <target>Bitte fügen Sie eine Medien-URL ein.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.noLinkedFile">
+        <source>No linked media file to refresh.</source>
+        <target>Es ist keine Mediendatei zum Aktualisieren verknüpft.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.noUploadFolder">
+        <source>Could not resolve an upload folder for this record.</source>
+        <target>Für diesen Datensatz wurde kein Upload-Ordner gefunden.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.notOnlineMedia">
+        <source>This file is not an online-media reference that supports metadata import.</source>
+        <target>Diese Datei ist kein Online-Medium, für das Metadaten importiert werden können.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.soundcloud">
+        <source>SoundCloud import failed. Use a public track or playlist URL on soundcloud.com.</source>
+        <target>SoundCloud-Import fehlgeschlagen. Verwenden Sie die URL eines öffentlichen Titels oder einer öffentlichen Playlist auf soundcloud.com.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.unknownMediaType">
+        <source>Could not determine the media type for this file.</source>
+        <target>Der Medientyp dieser Datei konnte nicht ermittelt werden.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.unmappedMediaType">
+        <source>The URL was recognized but the media type could not be mapped.</source>
+        <target>Die URL wurde erkannt, der Medientyp konnte aber nicht zugeordnet werden.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.unsupported">
+        <source>Unsupported URL. Supported sources: YouTube, Vimeo, SoundCloud, .m3u8, .mpd, and allowlisted MP4/MP3 URLs.</source>
+        <target>Nicht unterstützte URL. Unterstützte Quellen: YouTube, Vimeo, SoundCloud, .m3u8, .mpd sowie freigegebene MP4-/MP3-URLs.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.vimeo">
+        <source>Vimeo import failed. Check that the video URL is valid and reachable.</source>
+        <target>Vimeo-Import fehlgeschlagen. Prüfen Sie, ob die Video-URL gültig und erreichbar ist.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.error.youtube">
+        <source>YouTube import failed. Check that the video URL is valid and reachable.</source>
+        <target>YouTube-Import fehlgeschlagen. Prüfen Sie, ob die Video-URL gültig und erreichbar ist.</target>
       </trans-unit>
       <trans-unit id="mediaUrlImport.import">
         <source>Import</source>
@@ -38,6 +122,70 @@
       <trans-unit id="mediaUrlImport.importSuccess">
         <source>Imported %s. Review the fields below and save the record.</source>
         <target>%s importiert. Prüfen Sie die Felder unten und speichern Sie den Datensatz.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.detected">
+        <source>Detected</source>
+        <target>Erkannt</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.endpointMissing">
+        <source>Import endpoint is not registered. Clear all caches.</source>
+        <target>Der Import-Endpunkt ist nicht registriert. Leeren Sie alle Caches.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.importComplete">
+        <source>Import complete. Save the record to persist.</source>
+        <target>Import abgeschlossen. Speichern Sie den Datensatz, um die Daten zu übernehmen.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.importFailed">
+        <source>Import failed</source>
+        <target>Import fehlgeschlagen</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.importPartial">
+        <source>Import partially complete</source>
+        <target>Import teilweise abgeschlossen</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.importRequestFailed">
+        <source>Import request failed.</source>
+        <target>Die Import-Anfrage ist fehlgeschlagen.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.importing">
+        <source>Importing…</source>
+        <target>Import läuft …</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.metadataOnly">
+        <source>Metadata imported, but media file/poster could not be linked automatically. Save and add them manually, or try again.</source>
+        <target>Die Metadaten wurden importiert, Mediendatei oder Poster konnten aber nicht automatisch verknüpft werden. Speichern Sie und fügen Sie sie manuell hinzu, oder versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.missingUrl">
+        <source>Please paste a media URL.</source>
+        <target>Bitte fügen Sie eine Medien-URL ein.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.noLinkedFile">
+        <source>No linked media file to refresh.</source>
+        <target>Es ist keine Mediendatei zum Aktualisieren verknüpft.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.notLinked">
+        <source>Media file or poster could not be linked automatically.</source>
+        <target>Mediendatei oder Poster konnten nicht automatisch verknüpft werden.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.refreshFailed">
+        <source>Refresh failed</source>
+        <target>Aktualisierung fehlgeschlagen</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.refreshRequestFailed">
+        <source>Refresh request failed.</source>
+        <target>Die Aktualisierungs-Anfrage ist fehlgeschlagen.</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.refreshed">
+        <source>Metadata refreshed</source>
+        <target>Metadaten aktualisiert</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.refreshing">
+        <source>Refreshing metadata…</source>
+        <target>Metadaten werden aktualisiert …</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.js.typeMismatch">
+        <source>Type mismatch</source>
+        <target>Abweichender Medientyp</target>
       </trans-unit>
       <trans-unit id="mediaUrlImport.label">
         <source>Import from URL</source>
@@ -50,6 +198,26 @@
       <trans-unit id="mediaUrlImport.refreshMetadata">
         <source>Refresh metadata</source>
         <target>Metadaten aktualisieren</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.source.dash">
+        <source>DASH stream</source>
+        <target>DASH-Stream</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.source.externalaudio">
+        <source>External audio</source>
+        <target>Externes Audio</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.source.externalvideo">
+        <source>External video</source>
+        <target>Externes Video</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.source.hls">
+        <source>HLS stream</source>
+        <target>HLS-Stream</target>
+      </trans-unit>
+      <trans-unit id="mediaUrlImport.warning.typeMismatch">
+        <source>The URL matches type "%1$s", but this record is set to "%2$s". The media type was not changed.</source>
+        <target>Die URL entspricht dem Typ "%1$s", der Datensatz ist aber auf "%2$s" eingestellt. Der Medientyp wurde nicht geändert.</target>
       </trans-unit>
       <trans-unit id="preview.external_audio">
         <source>External Audio</source>
@@ -134,6 +302,30 @@
       <trans-unit id="preview.untitled">
         <source>Untitled</source>
         <target>Ohne Titel</target>
+      </trans-unit>
+      <trans-unit id="srtConversion.converted.message">
+        <source>Caption file "%1$s" was converted to WebVTT ("%2$s") and is ready for playback.</source>
+        <target>Die Untertiteldatei "%1$s" wurde in WebVTT umgewandelt ("%2$s") und kann abgespielt werden.</target>
+      </trans-unit>
+      <trans-unit id="srtConversion.converted.title">
+        <source>Subtitle converted to WebVTT</source>
+        <target>Untertitel in WebVTT umgewandelt</target>
+      </trans-unit>
+      <trans-unit id="srtConversion.error.empty">
+        <source>The subtitle file is empty.</source>
+        <target>Die Untertiteldatei ist leer.</target>
+      </trans-unit>
+      <trans-unit id="srtConversion.error.noCues">
+        <source>No valid subtitle cues were found in the SRT file.</source>
+        <target>In der SRT-Datei wurden keine gültigen Untertitel gefunden.</target>
+      </trans-unit>
+      <trans-unit id="srtConversion.failed.message">
+        <source>Could not convert subtitle file "%1$s": %2$s</source>
+        <target>Die Untertiteldatei "%1$s" konnte nicht umgewandelt werden: %2$s</target>
+      </trans-unit>
+      <trans-unit id="srtConversion.failed.title">
+        <source>Subtitle conversion failed</source>
+        <target>Umwandlung der Untertitel fehlgeschlagen</target>
       </trans-unit>
       <trans-unit id="tabs.accessibility">
         <source>Accessibility</source>

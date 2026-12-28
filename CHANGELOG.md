@@ -10,8 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The minimum TYPO3 13 version is now 13.4.29.
+- Messages of the URL import and the subtitle conversion, and the titles of embedded YouTube, Vimeo
+  and SoundCloud players are translated (English and German).
 - Documented private vulnerability reporting for the TYPO3 extension and when to
   report issues to the standalone VidPly project.
+
+### Fixed
+
+- **Import from URL** no longer changes the remaining query string when it removes tracking
+  parameters, signed media URLs keep working.
 
 ## [1.3.4] - 2026-12-18
 

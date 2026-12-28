@@ -7,6 +7,7 @@ namespace Mpc\MpcVidply\Backend\Controller;
 use Mpc\MpcVidply\Enums\MediaType;
 use Mpc\MpcVidply\Service\MediaFromUrlService;
 use Mpc\MpcVidply\Service\MediaUrlImportSessionService;
+use Mpc\MpcVidply\Utility\BackendLabel;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
@@ -31,7 +32,7 @@ final readonly class MediaImportAjaxController
     public function importAction(ServerRequestInterface $request): ResponseInterface
     {
         if (!$this->canModifyMediaRecords()) {
-            return new JsonResponse(['success' => false, 'errorMessage' => 'Access denied.'], 403);
+            return new JsonResponse(['success' => false, 'errorMessage' => BackendLabel::translate('mediaUrlImport.error.accessDenied', 'Access denied.')], 403);
         }
 
         $body = $this->getRequestBody($request);
@@ -42,15 +43,15 @@ final readonly class MediaImportAjaxController
         $preferredMediaType = MediaType::tryFrom(trim((string)($body['currentMediaType'] ?? '')));
 
         if ($url === '') {
-            return new JsonResponse(['success' => false, 'errorMessage' => 'Please paste a media URL.']);
+            return new JsonResponse(['success' => false, 'errorMessage' => BackendLabel::translate('mediaUrlImport.error.missingUrl', 'Please paste a media URL.')]);
         }
 
         if ($tableName !== 'tx_mpcvidply_media') {
-            return new JsonResponse(['success' => false, 'errorMessage' => 'Invalid table.']);
+            return new JsonResponse(['success' => false, 'errorMessage' => BackendLabel::translate('mediaUrlImport.error.invalidTable', 'Invalid table.')]);
         }
 
         if ($pid <= 0 || !$this->canAccessStoragePage($pid)) {
-            return new JsonResponse(['success' => false, 'errorMessage' => 'Invalid or inaccessible storage folder.']);
+            return new JsonResponse(['success' => false, 'errorMessage' => BackendLabel::translate('mediaUrlImport.error.invalidStorage', 'Invalid or inaccessible storage folder.')]);
         }
 
         $targetFolder = $this->uploadFolderResolver->resolve(
@@ -60,7 +61,7 @@ final readonly class MediaImportAjaxController
             'media_file'
         );
         if (!$targetFolder instanceof Folder) {
-            return new JsonResponse(['success' => false, 'errorMessage' => 'Could not resolve an upload folder for this record.']);
+            return new JsonResponse(['success' => false, 'errorMessage' => BackendLabel::translate('mediaUrlImport.error.noUploadFolder', 'Could not resolve an upload folder for this record.')]);
         }
 
         $result = $this->mediaFromUrlService->import($url, $targetFolder, $preferredMediaType);
@@ -88,7 +89,7 @@ final readonly class MediaImportAjaxController
     public function refreshAction(ServerRequestInterface $request): ResponseInterface
     {
         if (!$this->canModifyMediaRecords()) {
-            return new JsonResponse(['success' => false, 'errorMessage' => 'Access denied.'], 403);
+            return new JsonResponse(['success' => false, 'errorMessage' => BackendLabel::translate('mediaUrlImport.error.accessDenied', 'Access denied.')], 403);
         }
 
         $body = $this->getRequestBody($request);
@@ -98,17 +99,17 @@ final readonly class MediaImportAjaxController
         $tableName = trim((string)($body['tableName'] ?? 'tx_mpcvidply_media'));
 
         if ($tableName !== 'tx_mpcvidply_media') {
-            return new JsonResponse(['success' => false, 'errorMessage' => 'Invalid table.']);
+            return new JsonResponse(['success' => false, 'errorMessage' => BackendLabel::translate('mediaUrlImport.error.invalidTable', 'Invalid table.')]);
         }
 
         if ($fileUid <= 0) {
-            return new JsonResponse(['success' => false, 'errorMessage' => 'No media file linked to refresh.']);
+            return new JsonResponse(['success' => false, 'errorMessage' => BackendLabel::translate('mediaUrlImport.error.noLinkedFile', 'No linked media file to refresh.')]);
         }
 
         try {
             $file = $this->resourceFactory->getFileObject($fileUid);
         } catch (\Throwable) {
-            return new JsonResponse(['success' => false, 'errorMessage' => 'Media file not found.']);
+            return new JsonResponse(['success' => false, 'errorMessage' => BackendLabel::translate('mediaUrlImport.error.fileNotFound', 'Media file not found.')]);
         }
 
         // The refresh writes a poster next to the media file, so the editor
@@ -122,7 +123,7 @@ final readonly class MediaImportAjaxController
             || !$file->checkActionPermission('read')
             || !$parentFolder->checkActionPermission('write')
         ) {
-            return new JsonResponse(['success' => false, 'errorMessage' => 'Media file not found.']);
+            return new JsonResponse(['success' => false, 'errorMessage' => BackendLabel::translate('mediaUrlImport.error.fileNotFound', 'Media file not found.')]);
         }
 
         $mediaType = MediaType::tryFrom($currentMediaType);

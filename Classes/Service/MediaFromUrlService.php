@@ -6,6 +6,7 @@ namespace Mpc\MpcVidply\Service;
 
 use Mpc\MpcVidply\Dto\MediaImportResult;
 use Mpc\MpcVidply\Enums\MediaType;
+use Mpc\MpcVidply\Utility\BackendLabel;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Resource\Exception\ExistingTargetFileNameException;
 use TYPO3\CMS\Core\Resource\Exception\OnlineMediaAlreadyExistsException;
@@ -29,17 +30,6 @@ final class MediaFromUrlService
         'externalvideo' => MediaType::Video,
     ];
 
-    /** @var array<string, string> */
-    private const EXTENSION_TO_LABEL = [
-        'youtube' => 'YouTube',
-        'vimeo' => 'Vimeo',
-        'soundcloud' => 'SoundCloud',
-        'externalaudio' => 'External audio',
-        'hls' => 'HLS stream',
-        'dash' => 'DASH stream',
-        'externalvideo' => 'External video',
-    ];
-
     public function __construct(
         private readonly MediaUrlNormalizer $urlNormalizer,
         private readonly OnlineMediaHelperRegistry $onlineMediaHelperRegistry,
@@ -53,7 +43,7 @@ final class MediaFromUrlService
         $normalizedUrl = $this->urlNormalizer->normalize($url);
         if ($normalizedUrl === null) {
             return MediaImportResult::fail(
-                'The URL is empty or invalid. Paste a full http(s) link to a supported media source.'
+                BackendLabel::translate('mediaUrlImport.error.invalidUrl', 'The URL is empty or invalid. Paste a full http(s) link to a supported media source.')
             );
         }
 
@@ -81,12 +71,12 @@ final class MediaFromUrlService
     {
         $helper = $this->onlineMediaHelperRegistry->getOnlineMediaHelper($file);
         if (!$helper instanceof OnlineMediaHelperInterface) {
-            return MediaImportResult::fail('This file is not an online-media reference that supports metadata import.');
+            return MediaImportResult::fail(BackendLabel::translate('mediaUrlImport.error.notOnlineMedia', 'This file is not an online-media reference that supports metadata import.'));
         }
 
         $detectedType = $this->resolveMediaType($file);
         if ($detectedType === null) {
-            return MediaImportResult::fail('Could not determine the media type for this file.');
+            return MediaImportResult::fail(BackendLabel::translate('mediaUrlImport.error.unknownMediaType', 'Could not determine the media type for this file.'));
         }
 
         $metadata = $this->oEmbedMetadataService->resolveForFile($file, $helper);
@@ -101,8 +91,9 @@ final class MediaFromUrlService
 
         $typeMismatchWarning = null;
         if ($currentMediaType !== null && $currentMediaType !== $detectedType) {
-            $typeMismatchWarning = sprintf(
-                'The URL matches type "%s", but this record is set to "%s". The media type was not changed.',
+            $typeMismatchWarning = BackendLabel::translate(
+                'mediaUrlImport.warning.typeMismatch',
+                'The URL matches type "%1$s", but this record is set to "%2$s". The media type was not changed.',
                 $detectedType->value,
                 $currentMediaType->value
             );
@@ -117,7 +108,7 @@ final class MediaFromUrlService
             description: $metadata['description'],
             duration: $metadata['duration'],
             posterFileUid: $posterFileUid,
-            detectedLabel: self::EXTENSION_TO_LABEL[$file->getExtension()] ?? $file->getExtension(),
+            detectedLabel: $this->describeSource($file->getExtension()),
             typeMismatchWarning: $typeMismatchWarning,
         );
     }
@@ -165,7 +156,7 @@ final class MediaFromUrlService
     {
         $mediaType = $this->resolveMediaType($file);
         if ($mediaType === null) {
-            return MediaImportResult::fail('The URL was recognized but the media type could not be mapped.');
+            return MediaImportResult::fail(BackendLabel::translate('mediaUrlImport.error.unmappedMediaType', 'The URL was recognized but the media type could not be mapped.'));
         }
 
         $helper = $this->onlineMediaHelperRegistry->getOnlineMediaHelper($file);
@@ -190,8 +181,6 @@ final class MediaFromUrlService
             );
         }
 
-        $extension = $file->getExtension();
-
         return MediaImportResult::ok(
             mediaType: $mediaType->value,
             mediaFileUid: $file->getUid(),
@@ -200,8 +189,22 @@ final class MediaFromUrlService
             description: $metadata['description'],
             duration: $metadata['duration'],
             posterFileUid: $posterFileUid,
-            detectedLabel: self::EXTENSION_TO_LABEL[$extension] ?? $extension,
+            detectedLabel: $this->describeSource($file->getExtension()),
         );
+    }
+
+    private function describeSource(string $extension): string
+    {
+        return match ($extension) {
+            'youtube' => 'YouTube',
+            'vimeo' => 'Vimeo',
+            'soundcloud' => 'SoundCloud',
+            'externalaudio' => BackendLabel::translate('mediaUrlImport.source.externalaudio', 'External audio'),
+            'hls' => BackendLabel::translate('mediaUrlImport.source.hls', 'HLS stream'),
+            'dash' => BackendLabel::translate('mediaUrlImport.source.dash', 'DASH stream'),
+            'externalvideo' => BackendLabel::translate('mediaUrlImport.source.externalvideo', 'External video'),
+            default => $extension,
+        };
     }
 
     private function resolveMediaType(File $file): ?MediaType
@@ -352,34 +355,34 @@ final class MediaFromUrlService
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 
         if ($this->urlNormalizer->extractYouTubeId($url) !== null) {
-            return 'YouTube import failed. Check that the video URL is valid and reachable.';
+            return BackendLabel::translate('mediaUrlImport.error.youtube', 'YouTube import failed. Check that the video URL is valid and reachable.');
         }
 
         if ($this->urlNormalizer->extractVimeoId($url) !== null) {
-            return 'Vimeo import failed. Check that the video URL is valid and reachable.';
+            return BackendLabel::translate('mediaUrlImport.error.vimeo', 'Vimeo import failed. Check that the video URL is valid and reachable.');
         }
 
         if (str_contains($host, 'soundcloud.com') || $host === 'on.soundcloud.com') {
-            return 'SoundCloud import failed. Use a public track or playlist URL on soundcloud.com.';
+            return BackendLabel::translate('mediaUrlImport.error.soundcloud', 'SoundCloud import failed. Use a public track or playlist URL on soundcloud.com.');
         }
 
         if ($extension === 'm3u8' || str_ends_with($path, '.m3u8')) {
-            return $this->buildDomainAllowListMessage('allowedVideoDomains', 'HLS (.m3u8) streaming');
+            return $this->buildDomainAllowListMessage('allowedVideoDomains', BackendLabel::translate('mediaUrlImport.allowList.hls', 'HLS (.m3u8) streaming'));
         }
 
         if ($extension === 'mpd' || str_ends_with($path, '.mpd')) {
-            return $this->buildDomainAllowListMessage('allowedVideoDomains', 'DASH (.mpd) streaming');
+            return $this->buildDomainAllowListMessage('allowedVideoDomains', BackendLabel::translate('mediaUrlImport.allowList.dash', 'DASH (.mpd) streaming'));
         }
 
         if (in_array($extension, ['mp4', 'webm', 'ogv', 'm4v'], true)) {
-            return $this->buildDomainAllowListMessage('allowedVideoDomains', 'external MP4/WebM video');
+            return $this->buildDomainAllowListMessage('allowedVideoDomains', BackendLabel::translate('mediaUrlImport.allowList.video', 'External MP4/WebM video'));
         }
 
         if (in_array($extension, ['mp3', 'ogg', 'm4a', 'aac', 'flac', 'oga', 'wav'], true)) {
-            return $this->buildDomainAllowListMessage('allowedAudioDomains', 'external audio');
+            return $this->buildDomainAllowListMessage('allowedAudioDomains', BackendLabel::translate('mediaUrlImport.allowList.audio', 'External audio'));
         }
 
-        return 'Unsupported URL. Supported sources: YouTube, Vimeo, SoundCloud, .m3u8, .mpd, and allowlisted MP4/MP3 URLs.';
+        return BackendLabel::translate('mediaUrlImport.error.unsupported', 'Unsupported URL. Supported sources: YouTube, Vimeo, SoundCloud, .m3u8, .mpd, and allowlisted MP4/MP3 URLs.');
     }
 
     private function buildDomainAllowListMessage(string $configKey, string $sourceLabel): string
@@ -391,15 +394,17 @@ final class MediaFromUrlService
         }
 
         if ($configured === '') {
-            return sprintf(
-                '%s URLs require an allow-list. Configure "%s" in Admin Tools → Settings → Extension Configuration → mpc_vidply.',
+            return BackendLabel::translate(
+                'mediaUrlImport.error.allowListMissing',
+                '%1$s URLs require an allow-list. Configure "%2$s" in Admin Tools → Settings → Extension Configuration → mpc_vidply.',
                 $sourceLabel,
                 $configKey
             );
         }
 
-        return sprintf(
-            '%s URL rejected. The host is not in the configured "%s" allow-list (Extension Configuration → mpc_vidply).',
+        return BackendLabel::translate(
+            'mediaUrlImport.error.hostNotAllowed',
+            '%1$s URL rejected. The host is not in the configured "%2$s" allow-list (Extension Configuration → mpc_vidply).',
             $sourceLabel,
             $configKey
         );
