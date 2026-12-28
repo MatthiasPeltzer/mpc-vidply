@@ -84,7 +84,7 @@ Start at the **[Documentation index](Documentation/README.md)** for audience-bas
 
 ## Requirements
 
-- **TYPO3**: 13.4 or 14.3 and later 14.x releases (`^13.4 || ^14.3`; Core, Backend, Frontend, Fluid, Extbase)
+- **TYPO3**: 13.4.29 or later in 13.4 LTS, or 14.3 and later 14.x releases (`^13.4.29 || ^14.3`; Core, Backend, Frontend, Fluid, Extbase)
 - **PHP**: 8.3–8.6 (`>=8.3 <8.7`)
 - **Composer**: Required
 - **Browsers (ESM player)**: Chrome/Edge 100+, Firefox 100+, Safari 15+

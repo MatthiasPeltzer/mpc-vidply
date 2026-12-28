@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The minimum TYPO3 13 version is now 13.4.29.
 - Documented private vulnerability reporting for the TYPO3 extension and when to
   report issues to the standalone VidPly project.
 

@@ -341,7 +341,7 @@ case ${TEST_SUITE} in
         ;;
     composerUpdate)
         if [ "${TYPO3_VERSION}" == "13" ]; then
-            REQUIRE="typo3/cms-core:^13.4 typo3/cms-fluid:^13.4 typo3/cms-extbase:^13.4"
+            REQUIRE="typo3/cms-core:^13.4.29 typo3/cms-fluid:^13.4.29 typo3/cms-extbase:^13.4.29"
         else
             REQUIRE="typo3/cms-core:^14.3 typo3/cms-fluid:^14.3 typo3/cms-extbase:^14.3"
         fi

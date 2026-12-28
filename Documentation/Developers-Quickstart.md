@@ -39,7 +39,7 @@ mpc_vidply/
 │   ├── Service/                  # MediaFromUrlService, MediaUrlNormalizer
 │   └── DataProcessing/           # VidPly, Listview, Detail processors
 ├── Configuration/
-│   ├── Sets/mpc-vidply/          # Site Set (TYPO3 13.4+)
+│   ├── Sets/mpc-vidply/          # Site Set (TYPO3 13.4.29+)
 │   ├── TCA/
 │   │   ├── tx_mpcvidply_media.php # Media record TCA
 │   │   └── Overrides/
@@ -707,5 +707,5 @@ tx_mpcvidply_privacy_settings -- Privacy layer configuration
 
 ---
 
-**Requirements:** TYPO3 `^13.4 || ^14.3` | PHP `>=8.3 <8.7`. See `composer.json` for the current extension version and the bundled player's entry banner for its version.
+**Requirements:** TYPO3 `^13.4.29 || ^14.3` | PHP `>=8.3 <8.7`. See `composer.json` for the current extension version and the bundled player's entry banner for its version.
 
