@@ -266,7 +266,7 @@ Privacy layer styles are in `Resources/Public/Css/privacy-layer.css`. Override i
     transform: scale(1.15);
 }
 
-.vidply-privacy-text .h6 {
+.vidply-privacy-headline {
     /* Customize headline styling */
 }
 ```
@@ -274,19 +274,19 @@ Privacy layer styles are in `Resources/Public/Css/privacy-layer.css`. Override i
 ### Add More Services
 
 1. Add service to TCA media types
-2. Add case in `PrivacyLayer.js` `createXyzIframe()`
+2. Add the embed URL and `allow` attribute to the service definitions in `PrivacyLayer.js`, then run `npm run build:js`
 3. Add translations
 4. Update DataProcessor to handle new type
 
 ### Switch SoundCloud to Renderer Mode (advanced)
 
-If you want SoundCloud playback to be driven by VidPly's native controls instead of the SoundCloud Widget UI:
+There is no setting for this. If you want SoundCloud playback to be driven by VidPly's native controls instead of the SoundCloud Widget UI, your site package has to provide it:
 
-1. Override `Partials/VidPly/PrivacyLayer.html` so that, after consent for SoundCloud, the partial mounts an `<audio data-vidply src="{soundcloudUrl}">` element instead of a raw iframe.
-2. Make sure the VidPly core bundle is loaded for SoundCloud media (in stock `mpc-vidply` it is not, because external services use the privacy-layer iframe path). You can do this by extending `VidPlyProcessor` to set `$needsVidPlay = true` when SoundCloud is present.
-3. The bundled `SoundCloudRenderer` (auto-detected for any URL containing `soundcloud.com`) will take over and route VidPly's play / pause / seek / volume / progress through the SoundCloud Widget API.
+1. **Load the player.** `RenderDecisionResolver` decides which assets are loaded. It is `final`, so add your own DataProcessor after `VidPlyProcessor` (for example as `tt_content.mpc_vidply.dataProcessing.20`). For `vidply.serviceType` = `soundcloud`, set `vidply.needsVidPlay` and `vidply.needsPlaylist` to `true`. `PlaylistInit.min.js` is then loaded **instead of** `PrivacyLayer.min.js`.
+2. **Handle the consent.** Override `Partials/VidPly/PrivacyLayer.html` and add your own script for the button. After the click it replaces the layer with `<audio data-vidply-player data-vidply-init data-vidply-src="{videoUrl}">` and calls `window.VidPlyInit.scan(container)`.
+3. The bundled `SoundCloudRenderer` (auto-detected for any URL containing `soundcloud.com`) takes over and routes VidPly's play / pause / seek / volume / progress through the SoundCloud Widget API.
 
-This is purely opt-in — the default `mpc-vidply` flow keeps the lightweight iframe path, which loads less JavaScript per page.
+The extension's tests do not cover this path. Check that nothing is requested from SoundCloud before consent. The default `mpc-vidply` flow keeps the lightweight iframe path, which loads less JavaScript per page.
 
 ## Browser Support
 
@@ -314,4 +314,4 @@ ddev typo3 cache:flush
 - **PrivacyLayer.min.js** and **privacy-layer.min.css** load conditionally for single provider-controlled items; measure transfer sizes in the browser Network panel
 - **No VidPly initialization** for single SoundCloud items and for single YouTube / Vimeo items with `embedChrome: provider`; with the default `vidply` mode the VidPly core is loaded for YouTube / Vimeo (see [AssetLoading.md](AssetLoading.md))
 - **Cached after first load**
-- **Database queries** cached by TYPO3
+- **Page cache** — cached pages are updated when the privacy layer settings change

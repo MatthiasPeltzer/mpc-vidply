@@ -33,11 +33,20 @@ mpc_vidply/
 ├── Classes/
 │   ├── Backend/
 │   │   ├── Controller/           # MediaImportAjaxController (URL import)
-│   │   ├── Form/Element/           # MediaUrlImportElement
-│   │   └── Preview/              # VidPlyPreviewRenderer
-│   ├── Form/FormDataProvider/    # MediaUrlImportFormDataProvider
-│   ├── Service/                  # MediaFromUrlService, MediaUrlNormalizer
-│   └── DataProcessing/           # VidPly, Listview, Detail processors
+│   │   └── Preview/              # Page module previews (player, listview)
+│   ├── Command/                  # mpc-vidply:convert-srt-to-vtt
+│   ├── DataProcessing/           # VidPly, Listview, Detail, breadcrumb, structured data
+│   ├── EventListener/            # CSP, preview links, poster previews, icons
+│   ├── Form/                     # Import from URL field (Element, FormDataProvider)
+│   ├── Hooks/                    # DataHandler hooks (translations, SRT, posters)
+│   ├── OnlineMedia/Helpers/      # HLS, DASH, external audio/video, SoundCloud
+│   ├── PageTitle/                # Media title as page title on detail pages
+│   ├── Repository/               # MediaRepository
+│   ├── Routing/Aspect/           # Slug aspect for detail URLs
+│   ├── Service/                  # Shared services (cards, sites, cache tags, import, …)
+│   │   └── Player/               # Player assembly (tracks, options, downloads, …)
+│   ├── Upgrades/                 # Upgrade wizards
+│   └── Utility/                  # RecordLanguage, HttpUrlGuard, …
 ├── Configuration/
 │   ├── Sets/mpc-vidply/          # Site Set (TYPO3 13.4.29+)
 │   ├── TCA/
@@ -219,7 +228,7 @@ document.dispatchEvent(new CustomEvent('mpc:dynamic-content:ready', { detail: { 
 | Field | Type | Description |
 |-------|------|-------------|
 | `tx_mpcvidply_media_items` | group | Media record selection (MM) |
-| `tx_mpcvidply_layout` | select | `default`, `episode`, `episodes` |
+| `tx_mpcvidply_layout` | select | `default`, `card`, `episodes` |
 | `tx_mpcvidply_playlist_position` | select | `below` (default) or `right` — desktop playlist panel placement |
 | `tx_mpcvidply_options` | check | Bitmask options (autoplay, loop, muted, controls, captions, keyboard, auto-advance) |
 | `tx_mpcvidply_resume_playback` | check (toggle) | Resume playback for this content element |
@@ -236,20 +245,20 @@ const LOOP            = 2;    // Loop content
 const MUTED           = 4;    // Start muted
 const CONTROLS        = 8;    // Show controls
 const CAPTIONS_DEFAULT = 16;  // Captions on by default
-const KEYBOARD        = 64;   // Enable keyboard shortcuts
-const AUTO_ADVANCE    = 256;  // Auto-play next in playlist
+const KEYBOARD        = 32;   // Enable keyboard shortcuts
+const AUTO_ADVANCE    = 64;   // Auto-play next in playlist
 
-// Default: 328 = CONTROLS + KEYBOARD + AUTO_ADVANCE
+// Default: 104 = CONTROLS + KEYBOARD + AUTO_ADVANCE
 ```
 
 **Notes:**
 - Responsive sizing is always enabled (no toggle).
 - Transcript is controlled per media record (`tx_mpcvidply_media.enable_transcript`).
 
-**Check option in Fluid:**
+**Check option in Fluid** (decoded by `VidPlyProcessor`):
 
 ```html
-<f:if condition="{data.tx_mpcvidply_options} % 16 >= 8">
+<f:if condition="{vidply.options.controls}">
     <!-- Controls enabled -->
 </f:if>
 ```
@@ -270,6 +279,9 @@ the work lives in `Classes/Service/Player/`:
 | `EpisodeListBuilder` | Server-rendered episode metadata, sorting and pagination settings |
 | `DownloadResolver` | Download target, format label and file size of a track or episode row |
 | `MediaFileRegistry` | The `sys_file_reference` lookups of one assembly, prefetched in a single query |
+| `SingleTrackDataExtractor` | Sources, captions, chapters and accessibility data of a single media item |
+| `RenderDecisionResolver` | Template branch (`renderMode`) and the assets to load |
+| `PlayerTemplateDataBuilder` | Merges the results into the `vidply` array for Fluid |
 | `InlineSvgProvider` / `UrlSanitizer` / `LocaleFormatter` | Sanitized inline SVG, URL guards, localized dates and file sizes |
 
 **TypoScript:**
@@ -284,16 +296,20 @@ tt_content.mpc_vidply {
 }
 ```
 
-**Available in template:**
+**Available in template:** everything is in the `vidply` array, for example:
 
 ```html
-{mediaItems}           <!-- Array of processed media -->
-{isPlaylist}           <!-- true if 2+ items -->
-{hasLocalMedia}        <!-- Has video/audio (including HLS/DASH sources) -->
-{hasExternalService}   <!-- Has YouTube/Vimeo/SoundCloud -->
-{playerOptions}        <!-- Decoded options array -->
-{privacySettings}      <!-- Privacy layer settings per service -->
+{vidply.renderMode}        <!-- video, audio, privacy or mixedPlaylist -->
+{vidply.tracks}            <!-- Player tracks of all media records -->
+{vidply.playlistData}      <!-- Playlist payload, empty for a single item -->
+{vidply.serviceType}       <!-- youtube, vimeo or soundcloud for a single external item -->
+{vidply.hasExternalMedia}  <!-- Has YouTube/Vimeo/SoundCloud tracks -->
+{vidply.options}           <!-- Player options -->
+{vidply.privacySettings}   <!-- Privacy layer settings per service -->
+{vidply.poster}            <!-- Poster URL of a single item -->
 ```
+
+`PlayerTemplateDataBuilder::build()` contains the complete list.
 
 ### Listview & detail (Mediathek-style CEs)
 
@@ -306,6 +322,34 @@ tt_content.mpc_vidply {
   is enabled (default `1`); when off, `detail.related` is empty.
 
 **Templates / partials:** `Templates/Listview.html`, `Partials/Listview/*`.
+
+`MediaCardBuilder` builds the card data for both, so listview cards and related
+media share the same fields.
+
+### Shared services
+
+| Service | Responsibility |
+|---------|----------------|
+| `MediaCardBuilder` | Card data (title, poster, duration, detail link) |
+| `FileReferencePrefetcher` | Loads file references in one query, incl. the default-language poster for translations |
+| `SiteRecordScope` | Limits media and detail pages to the current site |
+| `MediaCacheTagger` | Tags pages so they are updated when media or privacy settings change, and respects start and end times |
+| `TitleComparator` | Sorts titles by the rules of the site language |
+
+**Use dependency injection.** The services require their constructor arguments,
+so `new MediaRepository()` without arguments fails. Let TYPO3 inject them:
+
+```php
+final class MyService
+{
+    public function __construct(
+        private readonly MediaRepository $mediaRepository,
+    ) {}
+}
+```
+
+Most services are private in the container, so `GeneralUtility::makeInstance()`
+does not provide their dependencies either.
 
 ---
 
@@ -414,26 +458,34 @@ Settings fall back to language file translations if database fields are empty.
 
 **Recommended:** Configure via backend (List Module → Privacy Layer Settings)
 
-**Or override template:** `Partials/VidPly/PrivacyLayer.html`
+**Or override template:** copy `Partials/VidPly/PrivacyLayer.html` to your site package and adapt it. Shortened:
 
 ```html
-<div class="vidply-privacy-layer" 
-     data-service="{service}" 
-     data-embed-url="{embedUrl}">
-    <f:if condition="{privacySettings.headline}">
-        <h3>{privacySettings.headline}</h3>
-    </f:if>
-    <img src="{poster}" alt="{title}" />
-    <button class="vidply-privacy-play">
-        {privacySettings.button_label}
+<f:variable name="settings" value="{privacySettings.{service}}" />
+<div class="vidply-privacy-layer vidply-privacy-{service}"
+     data-vidply-privacy="{service}"
+     data-vidply-url="{videoUrl}"
+     data-vidply-id="{uniqueId}"
+     <f:if condition="{poster}">data-vidply-poster="{poster}"</f:if>>
+    <button type="button" class="vidply-privacy-button" aria-label="{settings.button_label}">
+        <!-- play icon -->
     </button>
-    <p class="vidply-privacy-notice">
-        {privacySettings.intro_text}
-        <a href="{privacySettings.policy_link}">{privacySettings.link_text}</a>
-        {privacySettings.outro_text}
-    </p>
+    <div class="vidply-privacy-text">
+        <f:if condition="{settings.headline}">
+            <h3 class="vidply-privacy-headline">{settings.headline}</h3>
+        </f:if>
+        <p>
+            {settings.intro_text}
+            <a href="{settings.policy_link}" class="vidply-privacy-link">{settings.link_text}</a>
+            {settings.outro_text}
+        </p>
+    </div>
 </div>
 ```
+
+Keep the `data-vidply-*` attributes and the class `vidply-privacy-button`. `PrivacyLayer.js` needs them to load the media after the click. `button_label` can be empty; the shipped partial then uses a translated default.
+
+This partial is used for a single SoundCloud item, and for YouTube / Vimeo with `embedChrome: provider`. In the VidPly player and in playlists, `PlaylistInit.js` builds the overlay.
 
 ---
 
@@ -478,14 +530,31 @@ Then update the CDN pin + Subresource Integrity defaults in `.libs/vidply` (`HLS
 
 `Configuration/ContentSecurityPolicies.php` whitelists streaming domains and the schemes used by `hls.js` / `dash.js`.
 
-Add custom domains:
+**Media and streaming hosts:** add them to `allowedVideoDomains` / `allowedAudioDomains` in the extension configuration. VidPly then adds them to `media-src` and `connect-src`.
+
+**Other sources:** add a `Configuration/ContentSecurityPolicies.php` to your site package:
 
 ```php
-return [
-    'default-src' => ["'self'"],
-    'media-src' => ["'self'", 'blob:', 'data:', 'https://your-cdn.com'],
-    'connect-src' => ["'self'", 'https://your-cdn.com'],
-];
+<?php
+
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Directive;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Mutation;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\MutationCollection;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\MutationMode;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Scope;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\UriValue;
+use TYPO3\CMS\Core\Type\Map;
+
+return Map::fromEntries([
+    Scope::frontend(),
+    new MutationCollection(
+        new Mutation(
+            MutationMode::Extend,
+            Directive::FrameSrc,
+            new UriValue('https://player.example.com')
+        ),
+    ),
+]);
 ```
 
 > `blob:` is required because `hls.js` / `dash.js` set a `blob:` URL on `<video>.src` while playing. `data:` is required because some HLS variants embed init segments / subtitles inline as data URIs.
@@ -516,17 +585,19 @@ $GLOBALS['TCA']['tx_mpcvidply_media']['types']['myservice'] = [
 ### Custom Player Options
 
 Prefer dedicated `checkboxToggle` fields on `tt_content` for new on/off player
-settings. TYPO3 validates `type=check` bitmasks with `(2 ** count(items)) - 1`, so
-adding more bitmask bits can silently fail on save once the field is full.
-
-If a bitmask item is still appropriate, keep the total item count within the limit:
+settings. In a `type=check` field, the position of an item decides its bit, not
+its `value`. The seven shipped items use the bits 1 to 64, so an eighth item gets
+128:
 
 ```php
 $GLOBALS['TCA']['tt_content']['columns']['tx_mpcvidply_options']['config']['items'][] = [
     'label' => 'My Option',
-    'value' => 32,  // Must fit `(2 ** count(items)) - 1` (348 for seven items)
+    'value' => 128,  // 2 ** 7, the eighth item
 ];
 ```
+
+`PlayerOptionsBuilder` only knows the shipped options. Read your own bit from
+`data.tx_mpcvidply_options` in your own DataProcessor.
 
 ---
 
@@ -590,7 +661,7 @@ the content element template.
 
 - **Watch URL resolution** (in priority order): the detail page configured on a
   listview (`tx_mpcvidply_detail_page`), a `mpc_vidply_detail` element on the same
-  page, then the site-wide first detail page; otherwise a `#media-<uid>` fragment on
+  page, then the first detail page of the site; otherwise a `#media-<uid>` fragment on
   the current page.
 
 - **With and without mp-core**
@@ -615,7 +686,8 @@ the content element template.
 The extension ships a PHPUnit suite built on `typo3/testing-framework`:
 
 - **Unit tests** (`Tests/Unit/`, config `phpunit.xml.dist`) — fast, no database.
-- **Functional tests** (`Tests/Functional/`, config `Build/FunctionalTests.xml`) — exercise the database/FAL code (repository, services, processors) against a real database.
+- **Functional tests** (`Tests/Functional/`, config `Build/FunctionalTests.xml`) — exercise the database/FAL code (repository, services, processors, previews) and the frontend output. They use SQLite unless you configure another database.
+- **JavaScript tests** (`Tests/JavaScript/`) — run with Vitest.
 
 ### Setup (once)
 
@@ -626,7 +698,7 @@ Install the extension's own dev dependencies into a self-contained `.Build/` tre
 ddev composer install --working-dir=packages/mpc-vidply
 ```
 
-Functional tests need permission to create throwaway `db_*` databases. Grant it once to the DDEV `db` user:
+SQLite needs no further setup. To run the functional tests against the DDEV database instead, allow the `db` user once to create throwaway `db_*` databases:
 
 ```bash
 ddev exec 'mysql -uroot -proot -e "GRANT ALL ON \`db_%\`.* TO \`db\`@\`%\`; FLUSH PRIVILEGES;"'
@@ -636,17 +708,17 @@ ddev exec 'mysql -uroot -proot -e "GRANT ALL ON \`db_%\`.* TO \`db\`@\`%\`; FLUS
 
 ```bash
 # From the mpcore project root on the host
-ddev exec 'cd packages/mpc-vidply && .Build/bin/phpunit -c phpunit.xml.dist'
+ddev exec 'cd packages/mpc-vidply && composer test:unit'
+ddev exec 'cd packages/mpc-vidply && composer test:functional'
 
-# Functional tests (point typo3Database* at the DDEV `db` service)
+# Optional: functional tests against the DDEV `db` service
 ddev exec 'cd packages/mpc-vidply && \
   typo3DatabaseDriver=mysqli typo3DatabaseHost=db typo3DatabaseName=db \
   typo3DatabaseUsername=db typo3DatabasePassword=db \
   .Build/bin/phpunit -c Build/FunctionalTests.xml'
 ```
 
-Composer shortcuts are also defined: `composer test:unit` and `composer test:functional`
-(the functional one still needs the `typo3Database*` env vars in front of it).
+JavaScript tests run from the extension root with `npm test`.
 
 ### Coverage
 
@@ -703,6 +775,8 @@ composer require mpc/mpc-vidply
 tx_mpcvidply_media          -- Media library
 tx_mpcvidply_content_media_mm -- Content-to-media relation
 tx_mpcvidply_privacy_settings -- Privacy layer configuration
+tx_mpcvidply_listview_row   -- Listview rows (shelves)
+tx_mpcvidply_listview_row_media_mm -- Manually selected media of a row
 ```
 
 ---

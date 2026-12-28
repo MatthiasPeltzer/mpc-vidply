@@ -60,8 +60,10 @@ Editor picks media/categories
      full set (up to *Max items*). Each row is independent, including
      when one content element has multiple listview rows.
    - **Sort order** (backend default for loading items) — manual/MM order,
-     newest first, or title A–Z. The frontend can offer a *Sort* control
-     so visitors can change the order in the browser without a reload.
+     newest first, or title A–Z. Titles are sorted by the rules of the page
+     language, so umlauts are listed next to their base letter. The frontend
+     can offer a *Sort* control so visitors can change the order in the
+     browser without a reload.
    - **Selection mode** — *Manual* (hand-pick records) or
      *Automatic (by category)*. The corresponding picker field appears
      below.
@@ -86,12 +88,20 @@ first and add a nicer URL later without breaking existing links.
 
 ### 1.4 Translated (connected) listview rows
 
-For multilingual sites, listview *shelf* definitions follow the
-**default-language** content element (inline `tx_mpcvidply_listview_row`
-records hang off the source `tt_content` uid), so a translation does not
-“win” with empty placeholder rows. Configure shelves once on the default
-language; translated pages use the same rows unless you maintain separate
-row data. See the extension’s `ListviewProcessor` and TCA for details.
+Configure the shelves once on the **default-language** content element. When
+the element is translated, VidPly creates a translated row record for every
+shelf. Two fields can be translated there:
+
+- **Row Headline**
+- **"Show all" Link**
+
+Everything else (layout, card style, max items, sort order, pagination,
+selection mode and the selected media or categories) is edited in the default
+language only and applies to all translations.
+
+Media records are shown in the page language when they are translated. A
+translated record without a poster of its own shows the poster of the default
+language.
 
 ### 1.5 Media: short and long copy on the detail page
 
@@ -184,7 +194,7 @@ routeEnhancers:
       - 42   # UID of the detail page
     defaultController: 'VidPly::detail'
     requirements:
-      media: '[a-z0-9\-]+'
+      media: '[a-zA-Z0-9\-]+'
     aspects:
       media:
         type: MpcVidplyMediaRoute
@@ -210,6 +220,23 @@ other fields:
 
 Flush the TYPO3 cache once after updating the extension so the new
 TypoScript, TCA and icon registrations are picked up.
+
+Editing content does not require a flush. Pages with a player, listview or
+detail element are updated when a media record or the privacy layer settings
+change, also when the records are stored in a separate folder. The page cache
+also respects the start and end times of media records.
+
+### 2.5 Several sites in one installation
+
+A media record belongs to the site whose page tree contains its storage folder.
+Detail pages, *Automatic (by category)* rows and related media only use records
+of the current site, and records of other sites do not count towards *Max items*.
+
+- **Shared media:** store records outside of every site's page tree, for example
+  in a folder on the root level. All sites can use them.
+- **Manually selected media** are not filtered. A detail page still only shows
+  media of its own site or shared media, so a card for another site's record
+  leads to "Media not found".
 
 ## 3. Frontend assets
 
@@ -237,8 +264,8 @@ properties for theming (see `listview.css` for the full list).
   `<button>` elements with associated labels; the pager can switch to
   a compact *Page x of y* when there are many pages.
 - Poster images use native lazy loading (`loading="lazy"`,
-  `decoding="async"`) and always have an `alt` text derived from the
-  media title.
+  `decoding="async"`) and always have an `alt` text: the alternative text of
+  the poster, or the media title when that is empty.
 - `schema.org` JSON-LD (`VideoObject` / `AudioObject`, or an `ItemList`
   on gallery pages) is emitted in the page `<head>` for SEO / rich-result
   eligibility. Listview shelves are included automatically, linking each

@@ -138,8 +138,8 @@ On existing records with a linked online-media file, use **Refresh metadata** to
 **Use for:** SoundCloud tracks or playlists with privacy layer
 
 **How to create:**
-1. Select media type: **SoundCloud**
-2. Enter the **Media URL** (track or set URL)
+1. Paste the track or set URL into **Import from URL** and click **Import**
+2. Or select media type **SoundCloud** and use **Add media by URL** on the file field
 3. Add a **title** (required)
 4. Add a **poster image** (optional) — **allowed formats: JPG / JPEG, PNG, WebP, SVG**
 
@@ -163,8 +163,11 @@ Every media record has a **metadata palette**:
 | **Duration** | Length in seconds (for display) | No |
 | **Publish date** | Release date of the episode; shown in the episode card and playlist, and used as publication date in the structured data | No |
 | **Episode number** | Free text above the title in the episode card (e.g. `11`, `S2E4`) | No |
-| **Poster** | Thumbnail image | Recommended |
+| **Poster** | Thumbnail image. A translation without a poster of its own shows the poster of the default language | Recommended |
 | **Categories** | TYPO3 categories (shown as chips on listview cards; used for automatic listview row selection) | No |
+
+Pages that show a media record are updated automatically when you save it. If you
+set a start or end time, the record appears and disappears at that time.
 
 ### VidPly Listview & detail page (overview)
 
@@ -226,7 +229,7 @@ Add WebVTT (`.vtt`) or SubRip (`.srt`) files for viewers who need captions (incl
 
 **YouTube and Vimeo:** The Captions tab is available for YouTube and Vimeo records too. Your files are shown by the VidPly player, so they only appear while the site setting **Controls for YouTube and Vimeo** (`mpcVidply.embedChrome`) is `vidply` (default); with `provider` the provider's own player is used and VidPly captions and transcript are not shown. SoundCloud always uses its own widget and has no Captions tab.
 
-**SRT uploads:** SubRip (`.srt`) is accepted for convenience. VidPly stores WebVTT internally because browsers and the transcript feature require it. The original SRT file is replaced on save.
+**SRT uploads:** SubRip (`.srt`) is accepted for convenience. VidPly stores WebVTT internally because browsers and the transcript feature require it. The original SRT file is replaced on save. Files in UTF-8 and Windows-1252 encoding are supported.
 
 **Legacy SRT files already in the file storage:** Ask a site administrator to run the one-time upgrade wizard **Admin Tools → Upgrade → Upgrade Wizards → VidPly: Convert SRT caption files to WebVTT** (no command line required).
 
@@ -362,6 +365,7 @@ Generate searchable text transcript from captions:
 | **Layout** | Player only | Presentation of the element — see below |
 | **Playlist position** | Below the player | Where the in-player playlist panel appears when two or more media items are selected (`below` or `right` on desktop; mobile always stacks below) |
 | **Resume from last position** | Off | Offer to continue where the visitor stopped (overrides the site default when set on this element) |
+| **Show track info header (single media)** | Off | Show title, artist, description and date inside the player for a single media item. Playlists always show it |
 | **Autoplay** | Off | Start playing automatically |
 | **Loop** | Off | Loop when finished |
 | **Muted** | Off | Start muted |

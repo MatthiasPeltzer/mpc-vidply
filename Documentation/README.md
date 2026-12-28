@@ -28,7 +28,7 @@ Documentation for the **mpc-vidply** TYPO3 extension. Start here to find the rig
 ### Site administrators
 
 - **[Settings Architecture](SettingsArchitecture.md)** — Extension Configuration, privacy settings, player CE options, per-media fields.
-- **[Listview](Listview.md)** (section 2) — Route enhancers, database updates, cache flush, hidden detail pages in breadcrumbs.
+- **[Listview](Listview.md)** (section 2) — Route enhancers, database updates, caching, several sites. Hidden detail pages in breadcrumbs: section 1.6.
 - **[PrivacyLayer.md](PrivacyLayer.md)** — How external-service consent works site-wide.
 
 ### Developers & integrators

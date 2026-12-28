@@ -47,6 +47,7 @@ Settings → VidPly Player** (screen reader announcements are in the
 | `mpcVidply.screenReaderAnnouncements` | bool | `true` | Announce play/pause, volume, mute, captions, fullscreen and speed changes in the player's live region |
 | `mpcVidply.resumePlayback` | bool | `false` | Remember playback position and offer to resume on the next visit (content elements can override) |
 | `mpcVidply.embedChrome` | `vidply` \| `provider` | `vidply` | **Controls for YouTube and Vimeo** — see below |
+| `mpcVidply.registerBreadcrumbMenu` | bool | `true` | Register a breadcrumb `MenuProcessor` at `page.10.dataProcessing.70`; switch off if your site template uses that key, see [Listview.md](Listview.md#16-detail-page-title-and-breadcrumb) |
 
 ```yaml
 # config/sites/<id>/settings.yaml
@@ -108,11 +109,11 @@ Available for YouTube, Vimeo, and SoundCloud. Supports multilingual content via 
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| Layout | select | `default` | `default`, `episode`, or `episodes` (episode card layouts) |
+| Layout | select | `default` | `default`, `card` (episode card), or `episodes` (episode card with episode list) |
 | Playlist position | select | `below` | In-player playlist panel: `below` or `right` (desktop; mobile always below). Ignored for *Episode card with episode list* |
-| Options | Bitmask | 328 | Player features (see below) |
+| Options | Bitmask | 104 | Player features (see below) |
 | Resume from last position | toggle | Off | Per-element override of site-wide resume playback |
-| Show track info | toggle | On | In-player now-playing header for single items |
+| Show track info | toggle | Off | In-player now-playing header for single items |
 | Volume | Float | 0.8 | Initial volume (0-1) |
 | Playback Speed | Float | 1.0 | Initial speed (0.25-2x) |
 | Language | String | Auto | UI language |
@@ -126,10 +127,10 @@ Available for YouTube, Vimeo, and SoundCloud. Supports multilingual content via 
 | 2 | 4 | Muted | Off |
 | 3 | 8 | Controls | On |
 | 4 | 16 | Captions Default | Off |
-| 5 | 64 | Keyboard | On |
-| 6 | 256 | Auto Advance | On |
+| 5 | 32 | Keyboard | On |
+| 6 | 64 | Auto Advance | On |
 
-**Default**: 8 + 64 + 256 = **328**
+**Default**: 8 + 32 + 64 = **104**
 
 **Notes:**
 - Responsive sizing is always enabled (no toggle).

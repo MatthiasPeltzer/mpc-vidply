@@ -108,10 +108,16 @@ Shared by video and audio players. Supports multiple languages and track kinds.
 <f:render partial="VidPly/MetadataScripts" arguments="{
     uniqueId: vidply.uniqueId,
     audioDescriptionTracks: vidply.audioDescriptionTracks,
+    audioDescriptionTracksJson: vidply.audioDescriptionTracksJson,
     audioDescription: vidply.audioDescription,
-    signLanguage: vidply.signLanguage
+    audioDescriptionJson: vidply.audioDescriptionJson,
+    signLanguage: vidply.signLanguage,
+    signLanguageJson: vidply.signLanguageJson
 }" />
 ```
+
+The `*Json` arguments carry the output and are already encoded safely for a
+`<script>` element. Without them the scripts stay empty.
 
 Used by video players for audio description and sign language track metadata.
 
@@ -125,18 +131,25 @@ Used by video players for audio description and sign language track metadata.
 
 ```html
 <f:render partial="VidPly/PrivacyLayer" arguments="{
-    service: 'youtube',
+    service: vidply.serviceType,
     videoUrl: vidply.videoUrl,
     poster: vidply.poster,
     title: data.header,
     uniqueId: vidply.uniqueId,
-    privacySettings: vidply.privacySettings.youtube
+    privacySettings: vidply.privacySettings,
+    headlineLevel: vidply.privacyHeadlineLevel,
+    playIconUrl: vidply.privacyPlayIconUrl,
+    playIconInlineSvg: vidply.privacyPlayIconInlineSvg,
+    playButtonPosition: vidply.privacyPlayButtonPosition
 }" />
 ```
 
+Pass the complete `privacySettings` array. The partial picks the entry of the
+given `service` itself.
+
 Displays play button with privacy notice for YouTube, Vimeo, and SoundCloud. Uses database settings from `tx_mpcvidply_privacy_settings` table with fallback to language file translations. Loads iframe on consent.
 
-**Privacy settings structure:**
+**Privacy settings structure** (one entry per service, for example `privacySettings.youtube`):
 ```php
 [
     'headline' => 'Optional headline',

@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Internal cleanup without changes for editors or templates: shared code for media cards, poster
   lookup and record languages. Services now require their constructor arguments, so own PHP code
   has to get them by dependency injection instead of `new`.
+- Updated the documentation for translated listview rows, several sites, page caching and shared
+  services, and corrected option values, template variables, the privacy layer and CSP examples.
 
 ### Fixed
 

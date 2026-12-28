@@ -202,7 +202,8 @@ ddev typo3 cache:flush
 **CSP errors:**
 - Check `ContentSecurityPolicies.php` exists and is registered
 - Clear all caches
-- Verify `blob:` **and** `data:` are allowed for both `media-src` and `connect-src`
+- Verify `media-src` allows `blob:` and `data:`, and `connect-src` allows `blob:`
+- Verify the stream's host is listed in `allowedVideoDomains` / `allowedAudioDomains`, including the host of the segments if it differs
 
 ## Performance
 
