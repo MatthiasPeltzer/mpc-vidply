@@ -11,6 +11,7 @@ use Mpc\MpcVidply\Service\Player\TrackAssembler;
 use Mpc\MpcVidply\Service\Player\UrlSanitizer;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Resource\FileReference;
 
 /**
  * Only the record → track mapping is exercised here; resolving real sources
@@ -93,5 +94,35 @@ final class TrackAssemblerTest extends TestCase
     public function assembleStructuredDataTrackSkipsUnsavedRecords(): void
     {
         self::assertNull($this->subject->assembleStructuredDataTrack(['uid' => 0, 'media_type' => 'video']));
+    }
+
+    #[Test]
+    public function buildTrackUsesThePosterOfTheDefaultLanguage(): void
+    {
+        $media = self::createStub(FileReference::class);
+        $media->method('getPublicUrl')->willReturn('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+        $poster = self::createStub(FileReference::class);
+        $poster->method('getPublicUrl')->willReturn('/fileadmin/poster.jpg');
+
+        $files = (new \ReflectionProperty(TrackAssembler::class, 'files'))->getValue($this->subject);
+        (new \ReflectionProperty(MediaFileRegistry::class, 'referencesByMediaUid'))->setValue($files, [
+            7 => ['poster' => [$poster]],
+            8 => ['media_file' => [$media]] + array_fill_keys(TrackAssembler::MEDIA_FIELDS, []),
+        ]);
+
+        $track = $this->subject->buildTrack(['uid' => 8, 'l10n_parent' => 7, 'title' => 'A', 'media_type' => 'youtube']);
+
+        self::assertSame('/fileadmin/poster.jpg', $track['poster'] ?? null);
+    }
+
+    #[Test]
+    public function assembleLoadsTheFilesOfTheDefaultLanguageToo(): void
+    {
+        $uids = (new \ReflectionMethod(TrackAssembler::class, 'collectMediaUids'))->invoke($this->subject, [
+            ['uid' => 8, 'l10n_parent' => 7],
+            ['uid' => 7, 'l10n_parent' => 0],
+        ]);
+
+        self::assertSame([8, 7], $uids);
     }
 }

@@ -24,8 +24,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the current site, and records of other sites no longer count towards the item limit.
 - **Import from URL** no longer changes the remaining query string when it removes tracking
   parameters, signed media URLs keep working.
+- Playlists that mix audio and video apply the hidden speed and help buttons of a track, the theme and
+  the slider integration to the player that replaces the first one.
+- Translated media without a poster of their own show the poster of the default language in the player
+  and the episode list.
 - Titles are sorted by the rules of the language, umlauts are listed next to their base letter.
 - SRT files with spaces on blank lines and files in Windows-1252 encoding are converted correctly.
+- Episode downloads keep the original file name instead of being saved as "download".
+- The detail page no longer outputs an empty paragraph for media without an artist.
+
+### Tests
+
+- Added frontend tests with two sites and an active page cache, and JavaScript tests for mixed
+  playlists and the privacy layer.
 
 ## [1.3.4] - 2026-12-18
 

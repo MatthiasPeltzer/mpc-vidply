@@ -170,8 +170,10 @@ import {
         applyAspectRatioStyles(layer);
 
         const { iframe, embedUrl } = built;
+        // The template provides the translated title. The English text covers
+        // site packages that override the partial without the attribute.
         const titleMap = {youtube: 'YouTube video player', vimeo: 'Vimeo video player', soundcloud: 'SoundCloud audio player'};
-        iframe.title = titleMap[service] || 'Embedded media player';
+        iframe.title = layer.getAttribute('data-vidply-iframe-title') || titleMap[service] || 'Embedded media player';
 
         layer.replaceChildren(iframe);
         // Assign src after mount so WebKit ties navigation to the consent click (autoplay=1).

@@ -8,6 +8,7 @@ use Mpc\MpcVidply\Service\Player\MediaFileRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Resource\FileReference;
 
 /**
  * Only the database-free helpers are exercised here; resolving real references
@@ -61,5 +62,22 @@ final class MediaFileRegistryTest extends TestCase
     public function getReferencesStaysAwayFromTheDatabaseForUnsavedRecords(): void
     {
         self::assertSame([], $this->subject->getReferences(0, 'media_file'));
+    }
+
+    #[Test]
+    public function getPosterReferencesFallsBackToTheDefaultLanguageRecord(): void
+    {
+        $default = self::createStub(FileReference::class);
+        $translated = self::createStub(FileReference::class);
+        (new \ReflectionProperty(MediaFileRegistry::class, 'referencesByMediaUid'))->setValue($this->subject, [
+            1 => ['poster' => [$default]],
+            2 => ['poster' => []],
+            3 => ['poster' => [$translated]],
+        ]);
+
+        self::assertSame([$default], $this->subject->getPosterReferences(['uid' => 1, 'l10n_parent' => 0]));
+        self::assertSame([$default], $this->subject->getPosterReferences(['uid' => 2, 'l10n_parent' => 1]));
+        self::assertSame([$translated], $this->subject->getPosterReferences(['uid' => 3, 'l10n_parent' => 1]));
+        self::assertSame([], $this->subject->getPosterReferences(['uid' => 2, 'l10n_parent' => 0]));
     }
 }

@@ -116,6 +116,22 @@ final class MediaFileRegistry
         return array_values($this->fileRepository->findByRelation(self::FOREIGN_TABLE, $fieldName, $mediaUid));
     }
 
+    /**
+     * Posters of a media record. A translation without a poster of its own uses
+     * the one of its default-language record.
+     *
+     * @param array<string, mixed> $mediaRecord
+     * @return list<FileReference>
+     */
+    public function getPosterReferences(array $mediaRecord): array
+    {
+        $references = $this->getReferences((int)($mediaRecord['uid'] ?? 0), 'poster');
+
+        return $references !== []
+            ? $references
+            : $this->getReferences((int)($mediaRecord['l10n_parent'] ?? 0), 'poster');
+    }
+
     public function getPublicUrl(FileReference $fileReference): string
     {
         $uid = $fileReference->getUid();

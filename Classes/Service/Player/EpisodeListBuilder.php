@@ -6,6 +6,7 @@ namespace Mpc\MpcVidply\Service\Player;
 
 use Mpc\MpcVidply\Service\DurationFormatter;
 use Mpc\MpcVidply\Service\MediaCategoryResolver;
+use Mpc\MpcVidply\Service\TitleComparator;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -106,7 +107,7 @@ final class EpisodeListBuilder
         );
 
         return $layout === 'episodes'
-            ? $this->sortEpisodes($episodes, $this->resolveSort($data))
+            ? $this->sortEpisodes($episodes, $this->resolveSort($data), $locale)
             : $episodes;
     }
 
@@ -172,7 +173,7 @@ final class EpisodeListBuilder
 
             $mediaUid = (int)($mediaRecord['uid'] ?? 0);
             $title = (string)($mediaRecord['title'] ?? '');
-            [$posterReferenceUid, $posterAlt] = $this->resolveEpisodePoster($mediaUid, $title);
+            [$posterReferenceUid, $posterAlt] = $this->resolveEpisodePoster($mediaRecord, $title);
             $duration = (int)($mediaRecord['duration'] ?? 0);
             $publishDate = (int)($mediaRecord['publish_date'] ?? 0);
             $download = $this->downloadResolver->describeForEpisode($mediaRecord, $downloadTracks[$index] ?? null, $locale);
@@ -207,15 +208,16 @@ final class EpisodeListBuilder
      * @param list<array<string, mixed>> $episodes
      * @return list<array<string, mixed>>
      */
-    private function sortEpisodes(array $episodes, string $sort): array
+    private function sortEpisodes(array $episodes, string $sort, ?string $locale = null): array
     {
         if ($sort === 'sorting' || count($episodes) < 2) {
             return $episodes;
         }
 
-        usort($episodes, static function (array $a, array $b) use ($sort): int {
+        $titleComparator = new TitleComparator($locale);
+        usort($episodes, static function (array $a, array $b) use ($sort, $titleComparator): int {
             if ($sort === 'title_asc') {
-                $comparison = strcasecmp((string)($a['title'] ?? ''), (string)($b['title'] ?? ''));
+                $comparison = $titleComparator->compareRecords($a, $b);
             } else {
                 $dateA = (string)($a['dateIso'] ?? '');
                 $dateB = (string)($b['dateIso'] ?? '');
@@ -259,11 +261,12 @@ final class EpisodeListBuilder
     }
 
     /**
+     * @param array<string, mixed> $mediaRecord
      * @return array{0: ?int, 1: string}
      */
-    private function resolveEpisodePoster(int $mediaUid, string $title): array
+    private function resolveEpisodePoster(array $mediaRecord, string $title): array
     {
-        $posterRefs = $this->files->getReferences($mediaUid, 'poster');
+        $posterRefs = $this->files->getPosterReferences($mediaRecord);
         if ($posterRefs === []) {
             return [null, $title];
         }

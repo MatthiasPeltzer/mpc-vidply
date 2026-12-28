@@ -71,6 +71,20 @@ function createPlaylistErrorHandler(playlist, autoAdvance) {
 }
 
 /**
+ * Mixed playlists replace the player when switching between audio and video.
+ * PlaylistManager creates the replacement itself, so it gets a class that
+ * registers every new player for theme sync and slider integrations.
+ */
+function createTrackedPlayerClass(Player) {
+    return class extends Player {
+        constructor(...args) {
+            super(...args);
+            trackPlayer(this);
+        }
+    };
+}
+
+/**
  * Initialize a playlist element with privacy consent handling
  *
  * @param {HTMLElement} element
@@ -114,7 +128,7 @@ export function initializePlaylistElement(element, {Player, PlaylistManager}) {
                 tracks: hasExternalMedia ? [] : tracks,
                 recreatePlayers: needsRecreate && Boolean(hostElement),
                 hostElement,
-                PlayerClass: Player
+                PlayerClass: createTrackedPlayerClass(Player)
             };
 
             let playlist;
@@ -129,19 +143,22 @@ export function initializePlaylistElement(element, {Player, PlaylistManager}) {
             /**
              * Apply per-track UI overrides (e.g. hide speed / help buttons).
              * Updates the option and toggles the DOM element directly.
+             * Always uses the playlist's current player: mixed playlists replace it,
+             * and the replacement takes over the options set here.
              */
             const applyPerTrackUi = (track) => {
-                if (!track) return;
+                const currentPlayer = playlist.player;
+                if (!track || !currentPlayer) return;
                 const hideSpeedButton = track.hideSpeedButton === true;
-                player.options.speedButton = !hideSpeedButton;
-                const speedBtn = player.controlBar?.controls?.speed;
+                currentPlayer.options.speedButton = !hideSpeedButton;
+                const speedBtn = currentPlayer.controlBar?.controls?.speed;
                 if (speedBtn) {
                     speedBtn.style.display = hideSpeedButton ? 'none' : '';
                 }
 
                 const hideHelpButton = track.hideHelpButton === true;
-                player.options.helpButton = !hideHelpButton;
-                const helpBtn = player.controlBar?.controls?.help;
+                currentPlayer.options.helpButton = !hideHelpButton;
+                const helpBtn = currentPlayer.controlBar?.controls?.help;
                 if (helpBtn) {
                     helpBtn.style.display = hideHelpButton ? 'none' : '';
                 }

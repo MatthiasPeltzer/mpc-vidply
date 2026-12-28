@@ -227,6 +227,18 @@
         <source>applies.</source>
         <target>.</target>
       </trans-unit>
+      <trans-unit id="privacy.iframe_title.soundcloud">
+        <source>SoundCloud audio player</source>
+        <target>SoundCloud-Audioplayer</target>
+      </trans-unit>
+      <trans-unit id="privacy.iframe_title.vimeo">
+        <source>Vimeo video player</source>
+        <target>Vimeo-Videoplayer</target>
+      </trans-unit>
+      <trans-unit id="privacy.iframe_title.youtube">
+        <source>YouTube video player</source>
+        <target>YouTube-Videoplayer</target>
+      </trans-unit>
       <trans-unit id="privacy.load_content">
         <source>Load and play content</source>
         <target>Inhalt laden und abspielen</target>

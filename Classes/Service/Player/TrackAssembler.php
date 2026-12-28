@@ -231,15 +231,18 @@ final class TrackAssembler
     }
 
     /**
+     * Includes the default-language records, translations can use their poster.
+     *
      * @param list<array<string, mixed>> $mediaRecords
      * @return list<int>
      */
     private function collectMediaUids(array $mediaRecords): array
     {
-        $mediaUids = array_map(
-            static fn (array $row): int => (int)($row['uid'] ?? 0),
-            $mediaRecords
-        );
+        $mediaUids = [];
+        foreach ($mediaRecords as $row) {
+            $mediaUids[] = (int)($row['uid'] ?? 0);
+            $mediaUids[] = (int)($row['l10n_parent'] ?? 0);
+        }
 
         return array_values(array_unique(array_filter($mediaUids, static fn (int $uid): bool => $uid > 0)));
     }
@@ -343,7 +346,7 @@ final class TrackAssembler
         array $mediaRecord,
         string $siteDefaultLanguageCode = 'en'
     ): void {
-        $posterFiles = $this->files->getReferences($mediaUid, 'poster');
+        $posterFiles = $this->files->getPosterReferences($mediaRecord);
         if ($posterFiles !== []) {
             $safePosterUrl = $this->urlSanitizer->sanitizeForCssUrl($this->files->getPublicUrl($posterFiles[0]));
             if ($safePosterUrl !== null) {

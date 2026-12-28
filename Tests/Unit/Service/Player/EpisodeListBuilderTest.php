@@ -13,6 +13,7 @@ use Mpc\MpcVidply\Service\Player\MediaFileRegistry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Resource\FileReference;
 
 /**
  * The fixtures below use records without a uid, so poster and category lookups
@@ -366,5 +367,24 @@ final class EpisodeListBuilderTest extends TestCase
             'tracks' => $tracks,
             'records' => $records,
         ];
+    }
+
+    #[Test]
+    public function buildEpisodeDataUsesThePosterOfTheDefaultLanguage(): void
+    {
+        $poster = self::createStub(FileReference::class);
+        $poster->method('getUid')->willReturn(55);
+        $poster->method('getAlternative')->willReturn('');
+
+        $files = (new \ReflectionProperty(EpisodeListBuilder::class, 'files'))->getValue($this->subject);
+        (new \ReflectionProperty(MediaFileRegistry::class, 'referencesByMediaUid'))->setValue($files, [
+            7 => ['poster' => [$poster]],
+            8 => ['poster' => []],
+        ]);
+
+        $episodes = $this->invoke('buildEpisodeData', [['uid' => 8, 'l10n_parent' => 7, 'title' => 'Folge 1']], [], [], null);
+
+        self::assertSame(55, $episodes[0]['posterReferenceUid']);
+        self::assertSame('Folge 1', $episodes[0]['posterAlt']);
     }
 }

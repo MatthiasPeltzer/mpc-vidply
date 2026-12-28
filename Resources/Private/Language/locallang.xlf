@@ -171,6 +171,15 @@
       <trans-unit id="privacy.activate_outro">
         <source>applies.</source>
       </trans-unit>
+      <trans-unit id="privacy.iframe_title.soundcloud">
+        <source>SoundCloud audio player</source>
+      </trans-unit>
+      <trans-unit id="privacy.iframe_title.vimeo">
+        <source>Vimeo video player</source>
+      </trans-unit>
+      <trans-unit id="privacy.iframe_title.youtube">
+        <source>YouTube video player</source>
+      </trans-unit>
       <trans-unit id="privacy.load_content">
         <source>Load and play content</source>
       </trans-unit>

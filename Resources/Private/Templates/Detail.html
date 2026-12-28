@@ -16,11 +16,9 @@
             <article class="mpc-vidply-detail" id="mpc-vidply-detail-{detail.mediaUid}">
                 <header class="mpc-vidply-detail__header">
                     <h1 class="mpc-vidply-detail__title">{detail.title}</h1>
-                    <p class="mpc-vidply-detail__meta">
-                        <f:if condition="{detail.artist}">
-                            {detail.artist}
-                        </f:if>
-                    </p>
+                    <f:if condition="{detail.artist}">
+                        <p class="mpc-vidply-detail__meta">{detail.artist}</p>
+                    </f:if>
                 </header>
 
                 <div class="mpc-vidply-detail__player">
