@@ -2,6 +2,9 @@
   "name": "@mpc/mpc-vidply-assets",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
   "devDependencies": {
     "clean-css": "^5.3.3",
     "esbuild": "^0.28.2",
