@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Shipped VidPly player: several players on one page keep their own language, and the player options
+  `fillContainer`, `highContrast`, `ariaLabels`, `muteButton`, `audioDescription` and
+  `signLanguage` now have the documented effect.
+- Players set to English keep English labels on pages in other languages. Set the language to automatic
+  to follow the page.
+
+### Fixed
+
+- Shipped VidPly player: playlists no longer start playback or skip ahead when a track fails to load,
+  errors after a failed source are reported again, and the `T` shortcut opens the transcript on the
+  first press.
+- Shipped VidPly player: when a source fails, all remaining sources are tried, in playlists too, and
+  HLS and DASH streams that cannot be loaded are reported as errors.
+
+### Accessibility
+
+- The player wrapper is a landmark only when the content element has a header. Without one, every
+  player on a page had a region with the same name.
+- Shipped VidPly player: the accessible names of playlist items contain their visible text, and
+  the duration on playlist thumbnails is readable in the light theme.
+- Shipped VidPly player: SoundCloud and Vimeo iframes have a matching title, automatic floating no
+  longer moves keyboard focus, and the regions of several players on one page have unique names.
+
 ## [1.3.6] - 2026-12-29
 
 ### Fixed

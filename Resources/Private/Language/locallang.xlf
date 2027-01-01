@@ -153,9 +153,6 @@
       <trans-unit id="player.previous">
         <source>Previous</source>
       </trans-unit>
-      <trans-unit id="player.region">
-        <source>Media player</source>
-      </trans-unit>
       <trans-unit id="player.stop">
         <source>Stop</source>
       </trans-unit>

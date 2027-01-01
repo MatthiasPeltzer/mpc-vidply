@@ -203,10 +203,6 @@
         <source>Previous</source>
         <target>Zurück</target>
       </trans-unit>
-      <trans-unit id="player.region">
-        <source>Media player</source>
-        <target>Medienplayer</target>
-      </trans-unit>
       <trans-unit id="player.stop">
         <source>Stop</source>
         <target>Stopp</target>

@@ -5,7 +5,8 @@
     and which sources partial applies, so both render from here. `mediaKind` is
     `audio` or `video` — that is the element name as well, and Fluid has no
     view helper for a dynamic tag, so it is written into the markup as plain text.
-    The wrapper region in Player.html carries the accessible name for the player.
+    VidPly names its own player region. The wrapper in Player.html is an additional
+    region only if the content element has a header.
 </f:comment>
 
 <{mediaKind}

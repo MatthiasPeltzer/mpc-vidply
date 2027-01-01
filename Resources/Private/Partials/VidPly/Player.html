@@ -11,8 +11,7 @@
 
 <div class="{wrapperClasses}"
      id="{vidply.uniqueId}-wrapper"
-     role="region"
-     aria-label="{f:if(condition: data.header, then: data.header, else: '{f:translate(key: \'LLL:EXT:mpc_vidply/Resources/Private/Language/locallang.xlf:player.region\', default: \'Media player\')}')}"
+     <f:if condition="{data.header}">role="region" aria-label="{data.header}"</f:if>
      <f:if condition="{vidply.privacyPlayIconUrl}">data-vidply-play-icon="{vidply.privacyPlayIconUrl}"</f:if>
      data-vidply-play-position="{vidply.privacyPlayButtonPosition}"
      <f:if condition="{vidply.privacyPlayIconInlineSvg}">data-vidply-play-inline-svg="1"</f:if>
