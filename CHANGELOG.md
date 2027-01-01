@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `signLanguage` now have the documented effect.
 - Players set to English keep English labels on pages in other languages. Set the language to automatic
   to follow the page.
+- Copyright notices now read © 2027, including the header of the shipped VidPly files.
 
 ### Fixed
 
