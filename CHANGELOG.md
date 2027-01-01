@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.3.7] - 2027-01-01
 
 ### Changed
 
@@ -1347,6 +1347,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release.
 
+[1.3.7]: https://github.com/MatthiasPeltzer/mpc-vidply/compare/v1.3.6...v1.3.7
 [1.3.6]: https://github.com/MatthiasPeltzer/mpc-vidply/compare/v1.3.5...v1.3.6
 [1.3.5]: https://github.com/MatthiasPeltzer/mpc-vidply/compare/v1.3.4...v1.3.5
 [1.3.4]: https://github.com/MatthiasPeltzer/mpc-vidply/compare/v1.3.3...v1.3.4
